@@ -1,21 +1,26 @@
 
-% ALP, A Latin Parser v 204
+% ALP, A Latin Parser v 221
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%% VERSION TO BE KEPT IN 'WORK' DIR
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % more specifically :
 % A data-driven feature-unification parser for a micro-subset of classical Latin
 
 
-% Latest Update : Feb 2026
-% © Archibald Michiels
+% Latest Update : December 2026
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% ï¿½ Archibald Michiels
 % amichiels@uliege.be
 
 % a SWI-Prolog program
 % https://www.swi-prolog.org/
 
 
-% alp204 changes and additions to be marked by alp204 token
-
+version(alp221).
 
 % Directions for use
 %%%%%%%%%%%%%%%%%%%%
@@ -86,7 +91,9 @@ go :- nl,
      write('-----------------------------------------------------------------------------'),
      nl,nl,
      write('A.Michiels, amichiels@uliege.be'),nl,nl,
-     nl,nl,
+
+	 version(Alp),
+	 write('Version: '), write(Alp), nl,nl,
      recorded(stg,[current,Current],_),                           % settings concern depth of analysis, nber of parses, structures displayed
 
         write('Current settings are: '),
@@ -186,7 +193,7 @@ getvalue(X) :-
 
 writesettings(Hout) :-
         recorded(stg,X,_),
-        write(Hout,X), tab(Hout,1),
+         write(Hout,X), tab(Hout,1),
         fail.
 
 writesettings(Hout) :-
@@ -233,7 +240,7 @@ writesettings(Hout) :-
 
                                      % getsentence is also responsible for the v/u distinction to be dropped
                                      % it turns all v's into u's (graviter -> grauiter, etc.)
-
+					 
                 ifthenelse(EndSign=slash,
 
                              ( recorded(stg,[type_of_structures,_],Key),
@@ -274,7 +281,8 @@ writesettings(Hout) :-
                                ",:",
                                nocaps,
                                EndSign),          % see above
-
+				
+                 
 
                 ifthenelse(EndSign=slash,
 
@@ -300,11 +308,6 @@ writesettings(Hout) :-
                  eraseall(fin),
                  deque(NS, Clean),
                  process(Clean,Lists).
-
-
-
-
-
 
 
 
@@ -389,6 +392,8 @@ positions([Head|Tail],Pos,Listofwords) :-
                   %      mood:indicative, number:sing, person:2]).
 
                   (atom_concat(First,Second,Head),            % only Head is known - atom divisions are put forward by atom_concat
+				               atom_length(Head,HeadLength),
+				  HeadLength > 4,                                       % don't expand very short atoms such as ivi, aram, etc
                       (atom_concat(First,u,FirstExpand) ;
                        atom_concat(First,ui,FirstExpand);
                        atom_concat(First,ue,FirstExpand) ),  % contracted pft
@@ -460,10 +465,6 @@ positions([Head|Tail],Pos,Listofwords) :-
                                         % the 'fin' box records the end positition of the string,
           % which will be used by the 'path' procedure to ensure
           % that the proposed parse covers the whole string
-
-
-
-
 
 
 
@@ -588,9 +589,12 @@ run(finite,shallow) :- [finite,_] ---> Condition_Action,
              testexec(Condition_Action),
              runstop(finite2).
 
+
 runstop(finite2) :- [finite,_] ---> Condition_Action,
              testexec(Condition_Action),
              fail.
+
+			 		 
 
 
 % INTERMEDIATE
@@ -707,11 +711,6 @@ lex(ambularent,    % word form
 
 
 
-
-
-
-
-
 %%%%%%%%%
 % STRINGS
 %%%%%%%%%
@@ -735,6 +734,7 @@ string(phrase,[domi],[lex:domi,w:1,value:loc]).
 string(phrase,[humi],[lex:humi,w:1,value:loc]).
 string(phrase,[id,temporis],[lex:id_temporis,w:1, value:time]).
 string(phrase,[in,dubium],[lex:in_dubium,w:1]).
+string(phrase,[in,iudicium],[lex:in_iudicium,w:1]).
 string(phrase,[in,ius],[lex:in_ius,w:1]).
 string(phrase,[de,integro],[lex:de_integro,w:1,value:manner_means]).
 string(phrase,[militiae,domique],[lex:domi_militiaeque,w:1, value:time]).
@@ -760,7 +760,7 @@ bag_words([autem,
            denique,
            ecce, edepol,eheu,enim,enimuero,equidem,ergo,etiam,
            hercle,heu,
-           igitur,itaque,item,
+           igitur,inquam,inquis,inquit,inquiunt,itaque,item,
            mehercule,mehercle,
            nam,namque,nempe,nimirum,
            o,
@@ -896,6 +896,19 @@ mapped(Box,X) :- recorded(Box,X,_).
 [lex,haud_facile] --->[recorded(pos,position(A,B,haud),_),
                           recorded(pos,position(B,C,facile),_),
                           map(adv,[from:A,to:C,lex:haud_facile,pos:adv,type:clausal,sem:discourse])].
+						  
+[lex,quid_est_cur] --->[recorded(pos,position(A,B,quid),_),
+						                            recorded(pos,position(B,C,est),_),
+													recorded(pos,position(C,D,cur),_),
+						                            map(adv,[from:A,to:D,lex:quid_est_cur,pos:adv,type:int,sem:reason])].					  
+						  
+						  	[lex,quid_sit_cur] --->[recorded(pos,position(A,B,quid),_),
+																	   recorded(pos,position(B,C,sit),_),
+																	recorded(pos,position(C,D,cur),_),
+															        map(adv,[from:A,to:D,lex:quid_sit_cur,pos:adv,type:int,sem:reason])].		
+																	
+																				  
+						  
 
 [lex,satis_facere] --->[recorded(pos,position(A,B,satis),_),
                           recorded(pos,position(B,C,Facere),_),
@@ -989,19 +1002,6 @@ match(EndPos,EndPos,[]).
 
 [lex,flags] ---> [mapped(gdiv,_),     % we have a nonfinite verb form (gerundive) somewhere in the S
                   map(flags,active(nonfinite))].
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -1122,18 +1122,6 @@ partial_expansions([]). % dummy NOT USED
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%
 % ADJECTIVE PHRASES
 %%%%%%%%%%%%%%%%%%%
@@ -1199,15 +1187,14 @@ partial_expansions([]). % dummy NOT USED
 
  not(Type=tool),                                   % the second adj should be standard but iste+poss !!!! solution:  poss attached to nps ALP 201
  not(Type=poss),                                   % so that istam tuam amicitiam etc OK
- 
+
 msort(PADJ,PADJsorted),                 % ALP 194
  distance([p(A,B)],PADJsorted,Dis),
  append([p(A,B)],PADJsorted,PADJ2),
  map(adjp,[cat:adjp,pathlist:PADJ2,distance:[Dis],hp:HP,
              case:C,number:N, gender:G,lex:LexADJ,type:Type,w:2,constituent_structure:[LexTOOL,LexADJ]])].
 
-% ALP 201 
-
+% ALP 201
 
 
 
@@ -1229,13 +1216,13 @@ msort(PADJ,PADJsorted),                 % ALP 194
                                   % this is one way of catching them - they do not cover head string position
 
  adjacent([p(A,B)],PL1),  % ALP 200
- 
+
 append([p(A,B)],PL1,Path),
- 
+
  msort(Path,Sorted),             % a useful duo : sorting the path and making sure it does not feature duplicates
  \+ dup(Sorted),
- % Weight is W+1,     % weight is derived from np and increased to account for the presence of the adjective
- myplus(W,1,Weight),
+ % Weight is W+4,     % weight is derived from np and increased to account for the presence of the adjective
+ myplus(W,4,Weight),                                                                                                 %ALP210
  map(adjp,[cat:adjp,pathlist:Sorted,distance:Distance,hp:[p(A,B)],
              case:Case,number:N, gender:G,degree:comp,lex:Lex,type:Type,w:Weight,
              constituent_structure:[Lex,comp_cplt:FSnp]])].
@@ -1350,11 +1337,11 @@ append([p(A,B)],PL1,Path),
 [adj,adjp7] --->
 [ mapped(gdiv,[from:A,to:B|FS]),
         % gdiv gerundives (NOT gerund)
- constraint([case:C, number:N, gender:G, txt:Txt],FS),
+ constraint([case:C, number:N, gender:G, txt:Txt,lex:Lex],FS),
  \+constraint([constituent_structure:_],FS), % the gdiv is not coordinate !
 
  map(adjp,[cat:adjp,pathlist:[p(A,B)],distance:[0],hp:[p(A,B)],
-             case:C,number:N, gender:G,type:gdiv,lex:Txt,w:1,constituent_structure:Txt]) ].
+             case:C,number:N, gender:G,type:gdiv,lex:Lex,w:1,constituent_structure:Txt]) ].
 
 
 
@@ -1465,13 +1452,18 @@ append([p(A,B)],PL1,Path),
  constraint([pathlist:PL1,hp:HL1,distance:[Dist1],
             number:Nb,gender:G,type:std,case:C,lex:Lex], Fadjp),
 
- lexarg(Lex,arg:Arg),
+% lexarg(Lex,arg:Arg),
        % connecting with the arglist via lexarg/2
+	   
+  nominal_arg(Lex, adj, Arg),	   
 
  qm(arg:Arg,arg:Tree,PathlistArg,[DistanceArg],w:Wtot), % QUICK MATCH
 
-% adjacent(PL1,PathlistArg),     % args before or after adj, but contiguous                             % REMMED !!!!!!!!!!!
-                                                % this is what the adjacency predicate is for
+
+ifthenelse(((Arg=[type:np|_];Arg=[type:pp|_]),  % ALP 221
+                   adjacent(PL1,PathlistArg)),
+                                                                        Bonusadjacency=2,
+																		Bonusadjacency=0),    % bonus for adjacency ALP 219 no : incertus essem ubi esses...
 
  % Dis is Dist1+DistanceArg,               % they come from two sources
   myplus(Dist1,DistanceArg,Dis),           % myplus guards against uninstantiated variables, which throw up an error
@@ -1479,7 +1471,7 @@ append([p(A,B)],PL1,Path),
  append(PL1,PathlistArg,Path),
  msort(Path,Sorted),
 
-                quasicontiguous(Sorted),                                                                    
+                quasicontiguous(Sorted),
      start(Sorted,STS),
      extremity(Sorted,ES),
      between(STS,ES,Here),
@@ -1487,8 +1479,9 @@ append([p(A,B)],PL1,Path),
 
  % W is Wtot+3,
  myplus(Wtot,3,W),                     % bonus given to args as opposed to info ending up in non-args, i.e. adjuncts
+myplus(W,Bonusadjacency,Wnew),
  map(adjp,[pathlist:Sorted,hp:HL1,distance:[Dis],
-           cat:adjp,w:W,type:std,     % complex type to make sure we do not expect it any place an adjective can fit
+           cat:adjp,w:Wnew,type:std,     % complex type to make sure we do not expect it any place an adjective can fit
            number:Nb,gender:G, lex:Lex,
            case:C,constituent_structure:[head:Fadjp,arg:Tree]])].              % the constituent structure is the head adj followed by its argument
 
@@ -1504,7 +1497,9 @@ append([p(A,B)],PL1,Path),
 
 [finite,participle_clause1] --->
 [mapped(p_pr,[from:A,to:B|FS]),       % present participle
- constraint([number:Nb,gender:G,case:C,lex:Clex], FS),
+ constraint([number:Nb,gender:G,case:C,txt:Text,lex:Clex], FS),
+ 
+  not(lex(Text, adj, _)),   % not recorded as full adj (potens, for instance) ALP 221
  lexarg(Clex,arglist:ArgList),
            % connecting with the arglist via lexarg/2
 
@@ -1683,8 +1678,10 @@ map(participle_clause,[pathlist:NSorted,hp:[p(A,B)],distance:[NDistance],
 
 [finite,participle_clause3] --->
 [mapped(p_p,[from:X,to:Y|FS]),                                   % a true past participle involved in passive voice
- constraint([case:C, number:Nb, gender:G, lex:Clex, kind:std],FS),
-
+ constraint([case:C, txt:Text,number:Nb, gender:G, lex:Clex, kind:std],FS),
+ 
+ not(lex(Text, adj, _)),   % not recorded as full adj (armatus, for instance)  ALP 221
+  
  lexarg(Clex,arglist:ArgList),
  pick(ws(Lex,_,clause:_,mwuw:0,args:Args), ArgList,_),     % mwu's excluded - see reason below
 
@@ -1724,6 +1721,11 @@ map(participle_clause,[pathlist:NSorted,hp:[p(A,B)],distance:[NDistance],
  \+dup(Sorted),
 
            % Sorted \= [],               % not reduced to the past participle alone, which is then best viewed as an adjective : doubtful !!!
+		   
+		   % worth trying out all the same
+		   % ALP 220
+		   
+		   
      % adjacent([p(X,Y)],Sorted),  % args before or after adj, but contiguous - contiguity test better if arglist is allowed to be empty
 
            % contiguous(Sorted),
@@ -1769,19 +1771,22 @@ insort(ExpandTrees,ST),
 map(participle_clause,[pathlist:NSorted,hp:[p(X,Y)],distance:[NDistance],
            cat:ppclause,w:WWC,type:ppcentered,
            number:Nb,gender:G, lex:Lex,
-           case:C,constituent_structure:[past_participle,Lex,NST]]),
+           case:C,constituent_structure:[past_participle,Lex,NST]]) ,
 
-  ifthenelse((G=masc;G=fem;G=or([masc,fem])),NPSem=[hum],NPSem=[thing]), %  if it's not a neuter, treat as +HUM
 
- map(np,[pathlist:NSorted,hp:[p(X,Y)],
-           index:i(p(X,Y)),distance:[NDistance],
+
+
+ifthenelse((G=masc;G=fem;G=or([masc,fem])),NPSem=[hum],NPSem=[thing]) , %  if it's not a neuter, treat as +HUM
+% RESTORED ALP 218
+
+
+
+map(np,[pathlist:NSorted,hp:[p(X,Y)],
+          index:i(p(X,Y)),distance:[NDistance],
            cat:np,class:pc2np,sem:NPSem,
-           number:Nb,person:_,gender:G, type:clausal,lex:Lex,lextype:full,
-           case:C,w:WW,
-           constituent_structure:[past_participle,Lex,NST]])   
-
-
- ].
+          number:Nb,person:_,gender:G, type:clausal,lex:Lex,lextype:full,
+          case:C,w:WW,
+           constituent_structure:[past_participle,Lex,NST]]) ].
 
 
 
@@ -1807,8 +1812,10 @@ map(participle_clause,[pathlist:NSorted,hp:[p(X,Y)],distance:[NDistance],
  msort(Flat,Sorted),
  \+dup(Sorted),
 
-    % Sorted \= [],               % not reduced to the future participle alone,
+ %    Sorted \= [],               % not reduced to the future participle alone,
       % which is then best viewed as an adjective pure and simple (which it is...) DOUBTFUL
+      % ALP 220
+
 
     % adjacent(PL1,Sorted),  % args before or after adj, but contiguous
 
@@ -1859,20 +1866,6 @@ map(participle_clause,[pathlist:NSorted,hp:[p(X,Y)],distance:[NDistance],
            number:Nb,person:_,gender:G, type:clausal,lex:Lex,lextype:full,
            case:C,w:WW,
            constituent_structure:[future_participle,Lex,NST]]))    ].
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -1947,21 +1940,6 @@ map(participle_clause,[pathlist:NSorted,hp:[p(X,Y)],distance:[NDistance],
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%
 % NOUN PHRASES
 %%%%%%%%%%%%%%%
@@ -1981,8 +1959,6 @@ map(participle_clause,[pathlist:NSorted,hp:[p(X,Y)],distance:[NDistance],
 % But undoubtedly a similar treatment is needed. If the trace cannot be associated with the relative pronoun, and,
 % via the relative, and more importantly, the antecedent, all the controls we wish to perform, such as semantic controls
 % on arg bearers, will prove impossible in relative clauses, to give one example.
-
-
 
 
 
@@ -2039,15 +2015,31 @@ ifthenelse(constraint([origin:adj],FS),
 % only adj bearing the n:yes or n:hpl feature can fit here
 % the feature should be assigned on the basis of what we find in classical texts
 
+% adj(unus,un,a1,tool,n:yes,[xxx,xxx],[]).
+% quarum unam incolunt Belgae - unam refers to partes... sem hum is not OK !!!!
+
+% ALP 219
+
 [core,noun1] --->
 [mapped(adj,[from:A,to:B|FS]),
  constraint([txt:Text, n:Pot,case:C, number:Number, gender:Gender, lex:Lex, degree:pos],FS),   % plural
- (Pot=yes;
-  (Pot=hpl,Number=pl)), % can always be read as np or can be read as np if plural and human
+
+  Pot=hpl,
+  Number=pl, % can be read as np if plural and human
  (Gender=masc;Gender=fem),
 
   map(noun,[from:A,to:B,pos:noun,origin:adj,txt:Text,lex:Lex,case:C,gender:Gender,class:common,ab:no,number:Number,sem:[hum],constituent_structure:Lex]) ].
 
+[core,noun1] --->
+[mapped(adj,[from:A,to:B|FS]),
+ constraint([txt:Text, n:Pot,case:C, number:Number, gender:Gender, lex:Lex, degree:pos],FS),   % plural
+ Pot=yes,
+ 
+ (Gender=masc;Gender=fem),
+
+  map(noun,[from:A,to:B,pos:noun,origin:adj,txt:Text,lex:Lex,case:C,gender:Gender,class:common,ab:no,number:Number,sem:Sem,constituent_structure:Lex]) ].
+  
+  % note that Sem is left as a variable
 
 % Adjectives as Nouns : abstract (bonum, uilia, etc...)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -2112,20 +2104,34 @@ ifthenelse(constraint([origin:adj],FS),
 % ].
 
 
+% PATRES CONSCRIPTI : to be left out because catered for in addresses? not likely to be used elsewhere?
+
+
+[core,np3a] --->
+[mapped(noun,[from:A, to:B|FSnoun]),
+ mapped(adj,[from:B, to:C|FSadj]),
+ constraint([number:pl,gender:masc,case:nom,lex:pater],FSnoun),  % plural needed, of course
+ constraint([number:pl,gender:masc,case:nom,lex:conscriptus],FSadj),
+ append([p(A,B)],[p(B,C)],Sorted),
+ map(np,[pathlist:Sorted,hp:[p(A,B)],index:i(p(A,B)),distance:[0],cat:np,class:common,sem:[hum],
+          number:pl,person:3,gender:masc,type:core,lex:patres_conscripti,lextype:full,
+          case:nom,w:10,constituent_structure:patres_conscripti])].
+
 
 % RES NOVAE (revolution)
 % cupiditate regni adductus novis rebus studebat (Caesar, De Bello Gallico, 1.9.3)
-[core,np3] --->
+
+[core,np3b] --->
 [mapped(noun,[from:A, to:B|FSnoun]),
  mapped(adj,[from:X, to:Y|FSadj]),
  constraint([number:pl,gender:fem,case:Case,lex:res],FSnoun),  % plural needed, of course
  constraint([number:pl,gender:fem,case:Case,lex:nouus],FSadj),
- adjacent([p(A,B)],[p(X,Y)]), % adjacency required res nouae or nouae res
+ relaxadjacent([p(A,B)],[p(X,Y)]), % relaxed adjacency required: 'res(X)nouae' or 'nouae(X)res'
  append([p(A,B)],[p(X,Y)],Path),
  msort(Path, Sorted),
  map(np,[pathlist:Sorted,hp:[p(A,B)],index:i(p(A,B)),distance:[0],cat:np,class:common,sem:[abstract],
           number:pl,person:3,gender:fem,type:core,lex:res_novae,lextype:full,
-          case:Case,w:3,constituent_structure:res_nouae])].
+          case:Case,w:10,constituent_structure:res_nouae])].
 
 
 % VIA SACRA, SACRA VIA
@@ -2167,6 +2173,7 @@ ifthenelse(constraint([origin:adj],FS),
 % in the lex we do not bother with the word urbs
 
 % civitas helvetia
+%%%%%%%%%%%%%%%%%%
 
 [core,np5] --->
 [mapped(noun,[from:A, to:B|FSnoun1]),
@@ -2195,13 +2202,13 @@ ifthenelse(constraint([origin:adj],FS),
 [core,np6] --->                                         % ALP 201
 [
   mapped(np,FSnp),
-  constraint([pathlist:Pnp1,hp:HP],FSnp), 
+  constraint([pathlist:Pnp1,hp:HP],FSnp),
 
   mapped(adj,[from:A, to:B|FSadj]),
   start(Pnp1,StartNP),
  B =< StartNP,
   % the adj  precedes the noun phrase
-  
+
 
   constraint([number:Nb,gender:Gender,case:Case,class:Class,sem:Sem,lex:LexNoun, index:Index,distance:Dis,w:Weight],FSnp),
 
@@ -2211,7 +2218,7 @@ ifthenelse(constraint([origin:adj],FS),
  append([p(A,B)],Pnp1, Ptot),
  msort(Ptot,Sorted),
 \+dup(Sorted),
- 
+
 
  map(np,[pathlist:Sorted,hp:HP,index:Index,distance:Dis,cat:np,class:Class,sem:Sem,
           number:Nb,person:3,gender:Gender,type:int,lex:LexNoun,lextype:full,
@@ -2237,11 +2244,15 @@ ifthenelse(constraint([origin:adj],FS),
 % in order to avoid competing nps in the next run
 % !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
+% some extra weight should be granted to the nexus possessive adj + noun when the possessive adj is also parsable as personal pronoun:
+% Num etiam fratris mei litteras plenissimas humanitatis et aequitatis reprehensurus ?
+% fratris mei -> meus as adj not as pronoun...
+% ALP 219
 
 [core,np7] --->
 
 [mapped(np,FSnp),
-  constraint([pathlist:Pnp1,hp:HP],FSnp), 
+  constraint([pathlist:Pnp1,hp:HP],FSnp),
 
  mapped(adj,[from:A, to:B|FSadj]),
 
@@ -2259,13 +2270,23 @@ ifthenelse(constraint([origin:adj],FS),
  msort(Ptot,Sorted),
 \+dup(Sorted),
   myplus(DisNP,Dis,DisTot),
+    
+
+% bonus for adj reading        % ALP 219
+myplus(Weight,2,Wtot), 
+
+ifthenelse(Case=gen, SecondBonus=2,SecondBonus=0),
+
+myplus(Wtot,SecondBonus,Wtottot),
+
+ifthenelse(Dis=0, SuperBonus=5, SuperBonus=0),
 
 
-
+myplus(Wtottot,SuperBonus,WFin),
 
  map(np,[pathlist:Sorted,hp:HP,index:Index,distance:[DisTot],cat:np,class:common,sem:Sem,
           number:Nb,person:3,gender:Gender,type:core,lex:LexNoun,lextype:full,
-          case:Case,w:Weight,constituent_structure:[head:FSnp,adjp:FSadj]])].
+          case:Case,w:WFin,constituent_structure:[head:FSnp,adjp:FSadj]])].
 
 % Class is specified as common to prevent possessive adj from getting attached to pronouns; note that personal pronouns are assigned to class 'proper'
 % problematic for marcus meus etc...
@@ -2302,7 +2323,7 @@ ifthenelse(constraint([origin:adj],FS),
 
 
 
- Type \= int,         % interrogative and possessive adjectives treated elsewhere - see above 
+ Type \= int,         % interrogative and possessive adjectives treated elsewhere - see above
  Type \= poss,
 
  append([p(A,B)],Padjsorted,Pnp),  % ALP 194
@@ -2337,8 +2358,7 @@ ifthenelse(constraint([origin:adj],FS),
  ifthen(Distance=1, relaxedadjacent1_cgn([p(A,B)],Padj,CaseOut,Gender,Nb)),
                                % one in between, not a noun with same [gender,number,case] triplet
 
-  % Weight is W+1,
-  myplus(W,1,Weight),
+  ifthenelse(Distance=0,myplus(W,2,Weight),myplus(W,1,Weight)),               % ALP 205 bonus for adjacency adj n
   myplus(Distance,DisAdj,FDistance),                                          % ALP 199
 
   append([pathlist:[p(A,B)]],FSnoun,FSnounp),         % so that the noun should appear when the pathlists get pretty-printed
@@ -2378,10 +2398,10 @@ ifthenelse(constraint([origin:adj],FS),
  case_out(Case1,Case2,CaseOut),
 
 
- % Type \= int,         % interrogative adjectives dealt with separately 
+ % Type \= int,         % interrogative adjectives dealt with separately
 
   append(Pnp1,Padjsorted,Pnp),
- 
+
 
  distance([p(A,B)],Padjsorted,Distance),    % the distance between the noun and the path of the adjective
                                       % determines the straining factor as well as helping to decide
@@ -2413,8 +2433,8 @@ ifthenelse(constraint([origin:adj],FS),
                                % one in between, not a noun with same [gender,number,case] triplet
 
   % Weight is W+1,
-  myplus(W,1,Weight),
-  
+  ifthenelse(Distance=0,myplus(W,2,Weight),myplus(W,1,Weight)),  % ALP 205 bonus for adjacency adj n
+
   myplus(Distance,DisAdj,FDistance),                                          % ALP 199
 
 %  append([pathlist:[p(A,B)]],FSnoun,FSnounp),         % so that the noun should appear when the pathlists get pretty-printed
@@ -2426,8 +2446,6 @@ ifthenelse(constraint([origin:adj],FS),
 
 
 */
-
-
 
 
 
@@ -2452,7 +2470,7 @@ ifthenelse(constraint([origin:adj],FS),
 
  constraint([number:Nb,gender:Gender,case:Case1,class:Class,sem:Sem,lex:LexNoun],FSnoun),
 
- constraint([number:Nb,gender:GenderAdj,case:Case2,lex:LexAdj,distance:DisAdj, type:Type,w:W1],FSadj), % distance ALP 199
+ constraint([number:Nb,gender:GenderAdj,case:Case2,lex:LexAdj,distance:DisAdj, type:Type,w:W],FSadj), % distance ALP 199
 
  funify([gender:GenderAdj],[gender:Gender],_),
 
@@ -2507,9 +2525,9 @@ Type \= poss,
  ifthen(Distance=1, relaxedadjacent1_cgn(Padj,[p(A,B)],CaseOut,Gender,Nb)),
                                % one in between, not a noun with same [gender,number,case] triplet
 
-  % Weight is W1+1,
-  myplus(W1,1,Weight),
 
+  ifthenelse(Distance=0,myplus(W,3,Weight),myplus(W,1,Weight)),               % ALP 205 bonus for adjacency adj n ; 
+                                                                              % set to 3 in ALP 213
   myplus(Distance,DisAdj,FDistance),   % ALP 199
 
   append([pathlist:[p(A,B)]],FSnoun,FSnounp), % so that the noun should appear when the pathlists get pretty-printed
@@ -2601,7 +2619,7 @@ Type \= poss,
 
   % Weight is W1+1,
   myplus(W1,1,Weight),
-  
+
 
   myplus(Distance,DisAdj,FDistance),   % ALP 199
 
@@ -2727,8 +2745,10 @@ ifthen(Type_pp=ppcentered,contiguous(Sorted)),
 [mapped(np,Fnp),
  constraint([pathlist:PL1,hp:HL1,distance:[Dist1],sem:Sem,index:Index,
             number:Nb,person:3,gender:G,case:C,class:common,lex:Lex], Fnp),
- lexarg(Lex,arg:Arg),
+% lexarg(Lex,arg:Arg),
        % connecting with the arglist via lexarg/2
+
+  nominal_arg(Lex, noun, Arg),  % ALP 221
 
  qm(arg:Arg,arg:Tree,PathlistArg,[DistanceArg],w:Wtot),
  msort(PathlistArg,ArgSorted),
@@ -2746,7 +2766,7 @@ ifthen(Type_pp=ppcentered,contiguous(Sorted)),
    (distance(PLSorted,ArgSorted,1), Malus is 2) ;
    (distance(PLSorted,ArgSorted,2),Malus is 3 )
  ),
-  % args before or after adj, but some type of relaxed adjacency is called for
+  % args before or after noun, but some type of relaxed adjacency is called for
 
 
 %  Dis is Dist1+DistanceArg+Malus,               % they come from two sources
@@ -2756,8 +2776,8 @@ ifthen(Type_pp=ppcentered,contiguous(Sorted)),
   append(PLSorted,ArgSorted,Path),
   msort(Path,Sorted),
   \+ dup(Sorted),
-  % W is Wtot+2,
-  myplus(Wtot,2,W),         % important bonus for arg info as opposed to adjuncts
+  % W is Wtot+5,
+  myplus(Wtot,5,W),         % important bonus for arg info as opposed to adjuncts set to 5 ALP 221
   map(np,[pathlist:Sorted,hp:HL1,index:Index,distance:[Dis],
            cat:np,sem:Sem,class:common,lextype:full,              % 'lextype:full' means we do not want to expand it further
            number:Nb,person:3,gender:G, type:full,lex:Lex,
@@ -2834,8 +2854,8 @@ ifthen(Type_pp=ppcentered,contiguous(Sorted)),
  ),               % comma before or first word of the sentence
 
  ifthen(Class=common, member(LexNoun,[amicus, deus, filia, iudex, liber,
-                 maritus, mater, miles, pater, puer,
-                 senex, uir])),
+                 maritus, mater, miles, pater, poeta, puer,
+                 senex, uates, uir])),
                 % list to be filled in on the basis of textual occurrences
  (Case=nom;Case=voc),
 
@@ -2891,17 +2911,6 @@ ifthen(Type_pp=ppcentered,contiguous(Sorted)),
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -2996,6 +3005,7 @@ lex(illa, prdem, [pos:prdem, txt:illa, lex:prdemnomfemsing, gender:fem, person:3
  mapped(np,FSnp),
  constraint([pathlist:Pnp,number:N,gender:G,w:Weight,sem:Sem,case:gen],FSnp),
  adjacent([p(A,B)],Pnp),
+  \+ member(p(A,B),Pnp),           % cuius domus : gen + potential gen 
  append([p(A,B)],Pnp,Path),
  myplus(Weight,1,Weight1),
  ifthenelse(Typepro=print,Type=int,Type=core),
@@ -3020,6 +3030,7 @@ lex(illa, prdem, [pos:prdem, txt:illa, lex:prdemnomfemsing, gender:fem, person:3
  constraint([pathlist:Pnp,number:pl,gender:or([masc,fem]),w:Weight,sem:[hum],case:gen],FSnp),
  adjacent([p(A,B)],Pnp),
  precedes([p(A,B)],Pnp),
+  \+ member(p(A,B),Pnp),   % cuius domus : gen + potential gen 
  append([p(A,B)],Pnp,Path),
  myplus(Weight,1,Weight1),
  ifthenelse(Typepro=print,Type=int,Type=core),
@@ -3153,18 +3164,6 @@ map(np,[pathlist:[p(0,1)],hp:[p(0,1)],index:i(p(0,1)),distance:[0],
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 % GENITIVES IN NPS
 %%%%%%%%%%%%%%%%%%
 
@@ -3181,6 +3180,7 @@ map(np,[pathlist:[p(0,1)],hp:[p(0,1)],index:i(p(0,1)),distance:[0],
 % we must wait for the finite run on account of the fact that the genitive np might contain a rel clause
 
 
+
 [finite,np25] --->
 [mapped(np,Fnp1), % the head
  mapped(np,Fnp2), % the noun cplt
@@ -3193,6 +3193,8 @@ map(np,[pathlist:[p(0,1)],hp:[p(0,1)],index:i(p(0,1)),distance:[0],
 
 ifthenelse((H2=G1;G2=H1),SpecialBonus is 1, SpecialBonus is 0), % ALP 193 bonus for adjacency of the two np heads ALP 193 ; either order
 								% vestimenta maris vs maris deo
+
+TW is W1+W2,
 
 
 
@@ -3235,7 +3237,7 @@ append(PL1,PL2,PL),
  nonvar(Malus),     % one of the four conditions above must have fired !!!!!!!!!!!!!!!!!!!!!
 
 
- ifthenelse(contiguous(Sorted),Weight=3,Weight=1), % NOT an error - contiguousness is both a redeeming factor in case of distance
+ ifthenelse(contiguous(Sorted),Weight is TW+3,Weight is TW+1), % NOT an error - contiguousness is both a redeeming factor in case of distance
                  % AND a bonus factor - we work with both distance and weight
 
 
@@ -3248,10 +3250,6 @@ append(PL1,PL2,PL),
            sem:Sem,number:Nb, person:3,cat:np,lex:LexNoun,lextype:full,
            gender:G, type:full,case:C,class:common,w:FW,                     % FW : ALP193
            constituent_structure:[head:Fnp1,noun_cplt:Fnp2]])].
-
-
-
-
 
 
 
@@ -3455,20 +3453,6 @@ map(np,[pathlist:Sorted, hp:[p(A,B)],index:i([p(A,B)]),distance:[Distpred],
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 % NP WITH RELATIVE CLAUSE
 %%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -3479,15 +3463,19 @@ map(np,[pathlist:Sorted, hp:[p(A,B)],index:i([p(A,B)]),distance:[Distpred],
  mapped(relative_clause,FS2),
 
  constraint([pathlist:PL1,hp:HL1,distance:[Distnp1],w:Wnp],FS1),         % w ALP 193
- constraint([cat:np,index:Index,number:Nbnp,gender:Gnp,person:Pnp,
+ constraint([index:Index,number:Nbnp,gender:Gnp,person:Pnp,
              sem:SemNP,lex:Lex, case:Case],FS1),
 
+
+           
 
  ifthenelse(constraint([constituent_structure:C_str1],FS1),Head=C_str1,Head=Lex),
 
  % the relative clause
 
  constraint([number:Nb,gender:G,person:P,pathlist:PL2,distance:[Distrel], constraints:Constraints,w:Wrel],FS2), % w ALP 193
+ 
+
 
 % ALP 193:
 % bonus for contiguity HEAD of NP and relative pronoun:
@@ -3499,10 +3487,16 @@ map(np,[pathlist:Sorted, hp:[p(A,B)],index:i([p(A,B)]),distance:[Distpred],
  ifthenelse(PL2start=EndHeadNP, SuperBonus is 5, Superbonus is 0),         % contiguity leads to heavy bonus
 
 
+extremity(PL1,EndNP),
+
 
 constraint([number:Nbnp],[number:Nb]),
 constraint([gender:Gnp],[gender:G]),
 constraint([person:Pnp],[person:P]),
+
+
+
+
     %  we apply the constraints
     % the constraint on Person will as a matter of fact only concern relatives in the nominative in subject position
     % otherwise the person slot in the relative will have been passed as an uninstantiated variable
@@ -3542,9 +3536,24 @@ nonvar(Mali),                                      % ALP 193: prevents severe no
  append(PLnpSorted,PL2,PL),
  msort(PL, Sorted),
  \+dup(Sorted),
- quasicontiguous2(Sorted),           % strict contiguity not applicable on account of possible non-contiguity in the NP constituents
+ 
+
+ 
+quasicontiguous3(Sorted),      % 3 is ALP 214; before : quasicontiguous2
+ 
+ % deos deasque veneror qui hanc urbem coluntur
+ % deos in in head position being the head of the phrase, therefore 0/1 and 'qui' is 3/4
+ 
+ 
+     % strict contiguity not applicable on account of possible non-contiguity in the NP constituents
                                       % although at first sight the restriction looks reasonable... but:
                                       % 'imperatores timeo qui a pace abhorrent'
+									  
+% we keep quasicontiguous2 but it gets OR'ed with a test on the whole phrases : whole NP and whole relative : only one word in between									  
+									  
+% (quasicontiguous2(Sorted);(PL2start=EndNP;PL2start is EndNP+1)),									  
+							  
+									  
  % Distance is Distnp1+Distrel,
  % Weight is Wnp+Wrel ,                % ALP 193
 
@@ -3556,7 +3565,7 @@ nonvar(Mali),                                      % ALP 193: prevents severe no
  map(np,[pathlist:Sorted, hp:HL1,distance:[Distance],
            cat:np,type:full,class:common,lextype:full,
            index:Index,number:Nbnp,gender:Gnp,sem:SemNP,person:Pnp,case:Case,
-           lex:Lex,w:Wsup,constituent_structure:[head:Head,rel_clause:FS2]])].  % Wsup : ALP 193
+           lex:Lex,w:Wsup,constituent_structure:[head:Head,rel_clause:FS2]])    ]. % Wsup : ALP 193
 
 
 
@@ -3677,8 +3686,8 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
 
 % let's pay tribute :
 
-%	déca				choisis à qui dire          : toi seule me plais
-%       alexandrin                      la vois-tu tout d'en haut   te tomber dans les bras ?
+%	dÃ©ca			                	choisis Ã  qui dire          : toi seule me plais
+%   alexandrin                      la vois-tu tout d'en haut      te tomber dans les bras ?
 
 % case sharing would be ensured by the use of a single variable Case in the rel clause constraints
 % and the np being built - a very reasonable thing to do, but goodbye Ovid - can't bear the thought ;-)
@@ -3689,14 +3698,28 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
 [ mapped(relative_clause,FS2),
   constraint([number:Nb,gender:G,case:Case_in_Rel,pathlist:PL2,distance:[Distrel],gap:Gap,
              constraints:Constraints,w:W],FS2),
-  
+
 
   start(PL2,Y),
   Yminus is Y-1,
   Gap \= [],         % exclude ubi and cum-relatives  which feature no gap
 
-  
-  
+
+
+
+% ALP 217:  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% n following : dummy np is rejected 
+ 
+ extremity(PL2,EndRel),
+ EndRelPlus is EndRel + 1,
+ 
+ \+ (mapped(noun,[from:EndRel,to:_|NounAfter]), constraint([number:Nb,gender:G],NounAfter)),
+ \+ (mapped(noun,[from:EndRelPlus,to:_|NounAfter2]), constraint([number:Nb,gender:G],NounAfter2)),
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
 
  % we have a relative clause only, NO NP; therefore
  % we check that the relative is not (immediately) preceded by a noun which could serve as antecedent
@@ -3713,26 +3736,27 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
 
    constraint([index:dummy_np],FS2),             % index sharing with the NP to be built
 
-    
+
     % reasonable constraint ALP 196:
-  
+
   constraint([case:Case_NP],[case:or([nom,acc,abl,Case_in_Rel])]),
 
    % abl abs : caesis qui restiterant Tac Ann
 
- 
+
    cleanc(Constraints,CC),        % the Constraints should not include case:Case (to be removed - other constraints to be kept)
    ifthen(CC\=[],constraint(CC,[cat:np,type:full,class:common,index:_,
                                 number:Nb,gender:G,sem:SemNP,person:3])),
    % register the constraints, e.g. semantic constraints passed on to the antecedent noun
+ 
+   Wpenalty is W-5,
    
-
    % mapping the NP:
    map(np,[pathlist:PL2,hp:[],distance:[Distrel],
              cat:np,type:full,class:common,
              index:dummy_np,number:Nb,gender:G,sem:SemNP,person:3,case:Case_NP,     % lex value enables the parser
                       % to spot this fabricated NP
-             lex:dummy_np,w:W,
+             lex:dummy_np,w:Wpenalty,
              constituent_structure:[head:[lex:dummy_np, number:Nb,gender:G,person:3,index:_,
                                     constraints_to_be_met:Constraints],         % specified for the sake of the reader of the parse tree
                     rel_clause:FS2]])].
@@ -3800,12 +3824,12 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
   constraint([pathlist:PL,hp:HP,distance:Dist,
              cat:np,type:full,class:common,
              index:Index,number:Nb,gender:G,sem:SemNP,person:3,case:Case_NP,lex:Lex,w:W], NP),
-  
+
 
 
  append([p(0,1)],PL,PLtot),
 
- 
+
  map(pred,[cat:pred,
               type:finite,
               pathlist:PLtot,
@@ -3826,21 +3850,6 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
               constituent_structure:[illocutionary_force:existential,vg:FSverb|NP]])].
 
 */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -3883,14 +3892,16 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
 [core,pp1a] --->
 [mapped(prep,[from:A, to:B|Fprep]),
  mapped(np,Fnp),
-
- constraint([sem:Sem,lex:LexNoun, index:Inp,w:W],Fnp),
-
+ 
  constraint([requires:Case, lex:Lexprep,type:pre],Fprep),  % case constraint on np
 
- constraint([hp:[p(Begin,End)],pathlist:P,distance:[Dist],case:Case],Fnp), % it is the HEAD that we worry about 'magna cum cura'
- constraint([type:Type],Fnp),
-
+ constraint([hp:[p(Begin,End)],pathlist:P,distance:[Dist],case:Case, type:Type,sem:Sem,
+             lex:LexNoun, index:Inp, w:W],Fnp), 
+			 
+			 % it is the HEAD that we worry about 'magna cum cura'
+ 
+ 
+ 
  Begin < B+4,
 
 
@@ -3932,13 +3943,18 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
 [finite,pp1b] --->
 [mapped(prep,[from:A, to:B|Fprep]),
  mapped(np,Fnp),
-
- constraint([sem:Sem,lex:LexNoun, index:Inp,w:W],Fnp),
-
+ 
+ 
+ 
+ 
+% constraint([type:full], Fnp),
+% ( constraint([type:or([full,clausal])], Fnp) ; constraint([coord:yes], Fnp) ),
+ 
  constraint([requires:Case, lex:Lexprep,type:pre],Fprep),  % case constraint on np
 
- constraint([hp:[p(Begin,End)],pathlist:P,distance:[Dist],case:Case],Fnp), % it is the HEAD that we worry about 'magna cum cura'
- constraint([type:Type],Fnp),
+ constraint([hp:[p(Begin,End)],pathlist:P,distance:[Dist],case:Case, type:Type,sem:Sem,
+             lex:LexNoun, index:Inp, w:W],Fnp), % it is the HEAD that we worry about 'magna cum cura'
+ 
 
  Begin < B+3,
 
@@ -4036,8 +4052,12 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
 
  mapped(pred,Pred),
  constraint([pathlist:PathlistPred,distance:Dist,w:W, type:gerund, case:Case],Pred),  % case as required by prep
+ 
+ Aminus1 is A-1,
+ 
+% (start(PathlistPred,B) ; start(PathlistPred,Aminus1)),      % Pred follows?  - careful : A-1-augendam A-ad-B invidiam (Tacitus)
 
-% start(PathlistPred,B),      % preD follows - careful : augendam ad invidiam (Tacitus)
+
  append([p(A,B)],PathlistPred,PP),
  msort(PP, Sorted),
  contiguous(Sorted),
@@ -4046,19 +4066,6 @@ cleanc([H|T],[H|T1]) :-           cleanc(T,T1).
            case:Case,prep:Lexprep, sem:_,lex:Lexprep,
            w:Wtot,type:gerund,
            cat:pp,constituent_structure:[prep:Lexprep,head:Pred]])].
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -4386,24 +4393,30 @@ map(adjunct,[pathlist:PL,distance:Dist,
  ifthen(Ab=mm, About=manner_means),
  ifthen(Lex=urbs,PL=[One,Two|R]),    % not 'urbe' alone tota or media urbe are OK
  ifthen(Ab=time,PL=[One,Two|R]),     % single time words to be entered as time adverbs  % ALP 194
- map(adjunct,[pathlist:PL,distance:Dist,class:adjunct,value:About,type:Type,w:0.5,constituent_structure:C_str])]. % 0.5 ALP 197
+ map(adjunct,[pathlist:PL,distance:Dist,class:adjunct,value:About,type:Type,w:Weight,constituent_structure:C_str])]. % 0.5 ALP 197
 
 
 
+% ALP 205 : w:Weight   up to ALP204 incl : w:0.5
 
 
+% DATIVE : PURPOSE legiones subsidio missae sunt
 
+% auxilio, subsidio, etc
+% must be lexically constrained
+% dat(Lex)
 
+[finite,adjunct17b] --->
 
+[mapped(np,NP),
+ constraint([pathlist:PL,lextype:full,type:Type,distance:Dist,
+           case:dat,lex:Lex,constituent_structure:C_str, w:Weight],NP),
+% Weight <3, % cannot be heavy if built as an adjunct
 
+ lex(Lex,noun,FSnoun),
+ dat(Lex),                         % on the basis of textual data : subsidium, auxilium
 
-
-
-
-
-
-
-
+ map(adjunct,[pathlist:PL,distance:Dist,class:adjunct,value:purpose,type:Type,w:Weight,constituent_structure:C_str])].
 
 
 
@@ -4489,10 +4502,11 @@ map(adjunct,[pathlist:PL,distance:Dist,
 
 [verb,vg3] --->
 [ mapped(v,[from:X, to:Y|FSverb]),
-  constraint([type:finite, lex:esse,tense:Tense,
+  constraint([type:finite, lex:esse,txt:Text,tense:Tense,
               mood:Mood,number:Nb,person:P],FSverb),
+ ifthen(Text=es,Mood=indicative),  % reject 'es' as imperative		  
   mapped(p_p,[from:C, to:D|FSpp]),
-  adjacent([p(X,Y)],[p(C,D)]),      % both orders : sum hortatus, hortatus sum
+  relaxadjacent([p(X,Y)],[p(C,D)]),      % both orders : sum hortatus, hortatus sum
   append([p(X,Y)],[p(C,D)],Path),
   msort(Path, Sorted),
   constraint([case:nom,number:Nb,gender:G,lex:Lex,kind:dep],FSpp),  % making sure we have a deponent verb
@@ -4555,7 +4569,7 @@ map(adjunct,[pathlist:PL,distance:Dist,
   append([p(X,Y)],[p(C,D)],Path),
   msort(Path, Sorted),
   constraint([case:nom,number:Nb,gender:G,lex:Lex,kind:std],FSpp),   % std as opposed to dep (standard versus deponent)
-                   
+
   ifthen(Tense=present,Tenseout=perfect),
   ifthen(Tense=imperfect,Tenseout=pluperfect),
   ifthen(Tense=future,Tenseout=future_perfect),
@@ -4572,7 +4586,7 @@ map(adjunct,[pathlist:PL,distance:Dist,
   constraint([case:nom,number:Nb,gender:G,lex:Lex,kind:std],FSpp),   % std as opposed to dep (standard versus deponent)
   map(vgpos,[cat:vg,type:finite,pathlist:[p(C,D)],hp:[p(C,D)],lex:Lex,
             person:3,mood:indicative,tense:perfect, voice:pass,number:Nb,gender:G,w:5])].   % passive voice
-              
+
 % without esse: passive voice : asia in tres partes divisa.
 
 % amatum esse
@@ -4602,10 +4616,10 @@ map(adjunct,[pathlist:PL,distance:Dist,
             person:3,mood:infinitive,tense:perfect, voice:pass,number:Nb,gender:G,w:5])].   % passive voice
 
 
-% middle voice
-%%%%%%%%%%%%%%
+% impersonal voice
+%%%%%%%%%%%%%%%%%%
 
-% we introduce middle voice to account for passive forms of intransitive verbs
+% we introduce impersonal voice to account for passive forms of intransitive verbs
 % and a special use of the passive with transitives
 
 % pugnatum est
@@ -4626,7 +4640,7 @@ map(adjunct,[pathlist:PL,distance:Dist,
 
   map(vgpos,[cat:vg,type:Type,pathlist:Sorted,hp:[p(C,D)],lex:Lex,
                person:3,mood:Mood,tense:Tenseout,
-               voice:middle,number:sing,gender:neuter,w:3])].           % middle voice
+               voice:impersonal,number:sing,gender:neuter,w:3])].           % impersonal voice
 
 
 % pugnatum
@@ -4643,7 +4657,7 @@ map(adjunct,[pathlist:PL,distance:Dist,
 
   map(vgpos,[cat:vg,type:finite,pathlist:[p(A,B)],hp:[p(A,B)],lex:Lex,
                person:3,mood:indicative,tense:perfect,
-               voice:middle,number:sing,gender:neuter,w:3])].           % middle voice
+               voice:impersonal,number:sing,gender:neuter,w:3])].           % impersonal voice
 
 
 
@@ -4662,7 +4676,7 @@ map(adjunct,[pathlist:PL,distance:Dist,
   constraint([case:acc,type:gerund,lex:Lex,kind:_],Gerund),          % accusative form of the gerund
   map(vgpos,[cat:vg,type:Type,pathlist:Sorted,hp:[p(C,D)],lex:Lex,
                person:3,mood:Mood,tense:Tense,
-               voice:middle,number:sing,gender:neuter,                  % middle voice
+               voice:impersonal,number:sing,gender:neuter,                  % impersonal voice
                value:obligation,w:3])].                                 % semantic force : obligation
 
 
@@ -4694,7 +4708,7 @@ map(adjunct,[pathlist:PL,distance:Dist,
 [ mapped(v,[from:X, to:Y|FSverb]),
   constraint([type:finite,number:Nb,lex:esse, mood:Mood,person:Person],FSverb),        % esse: finite forms : sum etc
   mapped(p_f,[from:C, to:D|FSpf]),       % future participle
-  adjacent([p(X,Y)],[p(C,D)]),
+  relaxadjacent([p(X,Y)],[p(C,D)]),    % ALP 220
   append([p(X,Y)],[p(C,D)],Path),
   msort(Path, Sorted),
   constraint([case:nom,number:Nb,gender:G,lex:Lex],FSpf),  % nominative
@@ -4730,22 +4744,21 @@ map(adjunct,[pathlist:PL,distance:Dist,
 
 % same procedure for iri
 
+% revised ALP 215
+
+/*
+lex(iri, v, [pos:v, class:v_ire, type:nonfinite, lex:ire, voice:pass, txt:iri, tense:future, kind:std, mood:infinitive, number:_, person:_]).
+*/
 
 [verb,vg16] --->
 [ mapped(v,[from:X, to:Y|FSverb]),
   constraint([txt:iri],FSverb),        % iri
-  mapped(p_p,[from:C, to:D|FSpp]),       % past participle
-  constraint([case:acc,number:sing,gender:neuter,lex:Lex],FSpp),  % accusative neuter sg (amatum)
-
-  adjacent([p(X,Y)],[p(C,D)]),
-  append([p(X,Y)],[p(C,D)],Path),
-  msort(Path, Sorted),
-
-  map(vgpos,[cat:vg,type:nonfinite,pathlist:Sorted,hp:[p(C,D)],lex:Lex,
+  mapped(v,[from:C, to:X|FSsupine]),       % supine e.g. amatum
+  constraint([mood:supine,lex:Lex],FSsupine),  
+  append([p(C,X)],[p(X,Y)],Path),
+  map(vgpos,[cat:vg,type:nonfinite,pathlist:Path,hp:[p(C,X)],lex:Lex,
                person:_,mood:infinitive,tense:future,
-               voice:pass,number:_,gender:_,w:3])].
-
-
+               voice:pass,number:_,gender:_,w:8])].
 
 % subjunctive future
 %%%%%%%%%%%%%%%%%%%%
@@ -4794,13 +4807,13 @@ map(vgpos,[cat:vg,type:nonfinite,pathlist:[p(C,D)],hp:[p(C,D)],lex:Lex,origin:ge
 % lex(capiendum, v, [pos:v, class:tr_cod, type:gerund, lex:capere, txt:capiendum, kind:std, mood:gerund, person:3, case:acc]).
 
 [verb,vg20] --->
-[ 
+[
   mapped(v,[from:C, to:D|Gerund]),          % gerund
-  
+
   constraint([case:acc,type:gerund,lex:Lex,kind:_],Gerund),          % accusative form of the gerund
   map(vgpos,[cat:vg,type:nonfinite,pathlist:[p(C,D)],hp:[p(C,D)],lex:Lex,
                person:3,mood:gerund,tense:present,
-               voice:active,number:sing,gender:neuter,                  % middle voice
+               voice:active,number:sing,gender:neuter,                  
                value:obligation,w:0])].                                 % semantic force : obligation
 
 
@@ -4809,7 +4822,7 @@ map(vgpos,[cat:vg,type:nonfinite,pathlist:[p(C,D)],hp:[p(C,D)],lex:Lex,origin:ge
 % FULL VERB GROUPS
 %%%%%%%%%%%%%%%%%%
 
-[verb, vg20] --->
+[verb, vg20aimpersonal] --->
 [ mapped(vgpos,FS1),
   append([polarity:pos], FS1, FSVG),
   map(vg,FSVG)].
@@ -4839,19 +4852,6 @@ map(vgpos,[cat:vg,type:nonfinite,pathlist:[p(C,D)],hp:[p(C,D)],lex:Lex,origin:ge
 
   append([polarity:neg, w:WeightNew,pathlist:PLsorted],FSnew1,FSVG), % the vgpos does not yet bear any polarity feature
    map(vg,FSVG)].
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -4960,12 +4960,25 @@ ifthenelse(Voice=pass,              % PASSIVE
  % the attachment point of adjuncts is too often undecidable so that too many solutions are generated
  % we need a sophisticated pragmatic discourse-oriented module to deal adequately with this overgeneration
 
-  full_expansions(FE),
-  expandkernel(FE,ExpandTrees,ExpandPaths,ExpandDistances,w:WExpand, Int, partial),  % here too weight is computed
-                      % and the interrogative can hide in the adjuncts
-  ifthenelse(WExpand \= 0, WExpandN is WExpand+1, WExpandN=WExpand),
+
   append(PathlistVerb,PathlistArgs,CPathlist),
   flatten(CPathlist,CFlat),
+  
+  full_expansions(FE),
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
+  % ALP 217 
+  
+  % EXPANDKERNEL_SAFE : does the same job as expandkernel but is less resource-greedy
+  
+  expandkernel_safe(FE,CFlat,ExpandTrees,ExpandPaths,ExpandDistances,w:WExpand, Int),  % here too weight is computed
+                      % and the interrogative can hide in the adjuncts
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+ 
+ 
+  ifthenelse(WExpand \= 0, WExpandN is WExpand+1, WExpandN=WExpand),
+  
   flatten(ExpandPaths,EFlat),
   adjacent(EFlat,CFlat),                                    % CONTIGUITY TEST IMPORTANT %%%%%%%%%%%%
   append(ExpandPaths,CPathlist,AllPaths),
@@ -4993,7 +5006,7 @@ ifthenelse(Voice=pass,              % PASSIVE
 
    clause_constraints(Clause_Constraints,FSverb),   % they concern polarity (so far...)
 
-            % prioritize normal subject-object order (following a suggestion made by Dominique Longrée, ULg)
+            % prioritize normal subject-object order (following a suggestion made by Dominique Longrï¿½e, ULg)
 
   ifthenelse(constraint([subject:[hp:Pathsubj]],ST),  % we have a non-gapped subject, we record its head path
        true,              % and abstain from doing anything else
@@ -5062,13 +5075,21 @@ ifthenelse(Voice=pass,              % PASSIVE
   myplus(T2,MW,Wtot),
   myplus(Wtot,BonusContiguous,Wtottot),
   append([selected_reading:Lex],FSverb,FSverbfull),
-  map(pred,[cat:pred,type:nonfinite,           % type of the whole pred is nonfinite
-              mood:Mood,tense:Tense,class:m,
-              pathlistverb:PathlistVerb,          % ALP 201
-              pathlist:Sorted,distance:[Distance],
-              number:sing,gender:neuter,case:or([nom,acc]),     % of little relevance for pred, but necessary on account of
+  map(pred,[cat:pred,
+            type:nonfinite,           % type of the whole pred is nonfinite
+            mood:Mood,
+			tense:Tense,
+			class:m,
+            pathlistverb:PathlistVerb,          % ALP 201
+            pathlist:Sorted,
+			distance:[Distance],
+            number:sing,
+			gender:neuter,
+			case:or([nom,acc]),     % of little relevance for pred, but necessary on account of
                  % subject role of the pred with ESSE
-              person:3,polarity:Pol,                             % idem for person
+             
+		    person:3,
+			polarity:Pol,                             % idem for person
               argbound:no,
               gap:Gap,
               w:Wtottot,
@@ -5172,15 +5193,22 @@ ifthenelse(Voice=pass,
    ifthenelse(var(Int), IntFlag=no, IntFlag=wh_question),
    append([selected_reading:Lex],FSverb,FSverbfull),
 
-  map(pred,[cat:pred,type:nonfinite_i,
-              mood:Mood, tense:Tense,class:m,
-              pathlistverb:PathlistVerb,
-              pathlist:Sorted, distance:[Distance],
-              number:_,gender:_,person:_, case:or([nom,acc]), % requirements as subject of ESSE
+  map(pred,[cat:pred,
+            type:nonfinite_i,
+            mood:Mood,
+			tense:Tense,
+			class:m,
+            pathlistverb:PathlistVerb,
+            pathlist:Sorted, distance:[Distance],
+            number:sing,
+			gender:neuter,
+			person:3, 
+			case:or([nom,acc]), % requirements as subject of ESSE
                                                               % necessary for nominativus cum nonfinite
               sem:Semclause,  % Semclause attempts to catch requirements on the absent subject
               polarity:Pol,
-              gap:Gap,w:NW,
+              gap:Gap,
+			  w:NW,
               flagint:IntFlag,
               constituent_structure:[vg:FSverbfull|ST]])].
 
@@ -5230,7 +5258,7 @@ ifthenelse(Voice=pass,
   map(pred,[cat:pred,type:nonfinite_i,
               mood:supine, tense:present,class:m,
               pathlist:Sorted, distance:[Distance],
-              pathlistverb:PathlistVerb,                % ALP 201 
+              pathlistverb:PathlistVerb,                % ALP 201
               number:sing,gender:neuter,case:or([nom,acc]),
               person:3,
               gap:[],w:Wtotal,
@@ -5309,16 +5337,16 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
                case:_,
                mood:gerund,
                local_case:Case,                         % case is used for subject agreement,
-    class:m,          % local_case to store the case of the gerund
-               number:sing,person:3,
+               class:m,          % local_case to store the case of the gerund
+               number:sing,
+			   person:3,
                pathlistverb:[p(A,B)],  % ALP 201
                gender:neuter,
-               pathlist:NSorted, distance:[TotDis],
-               gap:[],w:TotWeight,constituent_structure:[vg:FSverbfull|ST]])].
-
-
-
-
+               pathlist:NSorted, 
+			   distance:[TotDis],
+               gap:[],
+			   w:TotWeight,
+			   constituent_structure:[vg:FSverbfull|ST]])].
 
 
 
@@ -5351,9 +5379,6 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
 
 
 
-
-
-
 % we have a gerundive
 % the verb must be transitive and the object satisfied by an np
 % with the same [case,gender,number] as that of the gerundive
@@ -5369,7 +5394,8 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
   pick(object:ObjectSpecs,Args,Args_temp),
                   % removing the arg with its Specs
   pick(constraints:Constraints, ObjectSpecs,ObjectSpecs_temp),    % removing the Specs Constraints
-  pick(case:acc,Constraints,Constraints_temp),        % removing the case constraint from the Constraints
+  pick(case:Case_in_Constraints,Constraints,Constraints_temp),        % removing the case constraint from the Constraints 
+                                                                      % not necessarily acc !!! ALP 221
   Case \= nom,  % nominative banned here
   append([case:Case,gender:Gender,number:Number],Constraints_temp, New_Constraints),      % rebuilding the Constraints
   append([constraints:New_Constraints],ObjectSpecs_temp,New_ObjectSpecs),       % rebuilding the Specs
@@ -5419,23 +5445,22 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
 
     myplus(NewWeight,WExpandN,TotW),
     append([selected_reading:Lex],FSverb,FSverbfull),
-   map(pred,[cat:pred,type:gerund,subtype:gerundive,      % type:gerund is how we specify them in args and adjuncts
-               case:Case,mood:gerund,class:m,
-               pathlistverb:[p(A,B)],
-               local_case:Case,  % case is used to determine subject agreement, local_case to retrieve the case of the gerund
-               number:sing,person:3,gender:neuter,
-               pathlist:NSorted, distance:[TotDis],
-               gap:[],w:TotW,constituent_structure:[vg:FSverbfull|ST]])].
-
-
-
-
-
-
-
-
-
-
+   map(pred,[cat:pred,
+            type:gerund,
+			subtype:gerundive,      % type:gerund is how we specify them in args and adjuncts
+            case:Case,
+			mood:gerund,
+			class:m,
+            pathlistverb:[p(A,B)],
+            local_case:Case,  % case is used to determine subject agreement, local_case to retrieve the case of the gerund
+            number:sing,
+			person:3,
+			gender:neuter,
+            pathlist:NSorted, 
+			distance:[TotDis],
+            gap:[],
+			w:TotW,
+			constituent_structure:[vg:FSverbfull|ST]])].
 
 
 
@@ -5456,7 +5481,9 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
   (Class=proper;Class=common),
 
   constraint([pathlist:PL2,case:abl, number:Number,
-              lex:or([consul, dux, rex, imperator])], FSnp2),
+              lex:or([consul, dux, rex, imperator
+			          % pp1sg,pp2sg,pp3sg
+					  ])], FSnp2),
                       % best dealt with as a list, even if a long one;
                       % toy list here !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
                       % the key quality seems to be built-in non-permanence
@@ -5464,7 +5491,7 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
   append(PL1,PL2,PL),
   map(aa,[    pathlist:PL,
               distance:[0],
-              w:0,
+              w:0,                                       % ALP 221 weightier because severely restricted and fairly frequent ????
               constituent_structure:[FSnp1,FSnp2]])].
 
 
@@ -5500,9 +5527,19 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
 
 [finite,aa3] --->
 [  mapped(np,FSnp),
-   constraint([number:Number, gender:Gender, case:abl, pathlist:Pathlist, distance:[Distance]],FSnp),
+   constraint([number:Number, gender:Gender, case:abl, pathlist:Pathlist, distance:[Distance],lex:LexNP],FSnp),
+     LexNP \= dummy_np,
+	 
+
 
    mapped(p_p,[from:X,to:Y|FSpp]),  % a past participle
+   
+   \+ ( mapped(noun,[from:X,to:Y|FSnoun]),
+          \+ constraint([origin:adj],FSnoun),
+          constraint([case:abl,gender:Gender,number:Number],FSnoun)
+        ),
+   
+   
 
    constraint([case:abl,gender:Gender, number:Number,lex:Clex],FSpp), % agreement checks case gender number
    lexarg(Clex,arglist:ArgList),
@@ -5513,6 +5550,10 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
    pick(constraints:Constraints, ObjectSpecs,_),
    pick(case:acc,Constraints,NPConstraints),       % deleting the case constraint on the object
    constraint(NPConstraints,FSnp),                 % applying the object constraints on the ablative NP
+   
+   
+  
+   
 
    % turning the subject into an optional (a+) abl pp arg
 
@@ -5616,6 +5657,85 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
                distance:[NDistance],
                w:TW3,                              % ALP 197
                constituent_structure:[lex:Lex,FSpp,NST,object:FSnp]])].
+			   
+/*		   
+[finite,aa3_rel] --->
+[  mapped(np,FSnp),
+   constraint([number:Number, gender:Gender, case:abl, pathlist:Pathlist, distance:[Distance]],FSnp),
+
+   mapped(relative_clause,FSrel),  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   
+   constraint([number:Number, gender:Gender, pathlist:PLrel, distance:[Distrel],
+               constraints:RelConstraints, w:Wrel],FSrel),
+
+   cleanc(RelConstraints,CC),
+   ifthen(CC\=[], constraint(CC,FSnp)),
+
+   msort(Pathlist,PLnpSorted),
+   msort(PLrel,PLrelSorted),
+   extremity(PLrelSorted,EndRel),
+   start(PLnpSorted,StartNP),
+   (StartNP = EndRel ; StartNP is EndRel + 1),
+
+   mapped(p_p,[from:X,to:Y|FSpp]),
+   constraint([case:abl,gender:Gender, number:Number,lex:Clex],FSpp),
+   extremity([p(X,Y)],StartRel),
+   start(PLrelSorted,StartRel),
+
+   lexarg(Clex,arglist:ArgList),
+   pick(ws(Lex,_,clause:_,mwuw:MW,args:Args), ArgList,_),
+   pick(object:ObjectSpecs,Args,Args1),
+   pick(constraints:Constraints, ObjectSpecs,_),
+   pick(case:acc,Constraints,NPConstraints),
+   constraint(NPConstraints,FSnp),
+
+   pick(subject:SubjectSpecs,Args1,Args2),
+   pick(constraints:Sconstraints,SubjectSpecs,_),
+   ifthenelse( Sconstraints=[],
+             ( NewArg=[type:pp,oblig:no,constraints:[prep:ab,sem:[hum]]] ;
+               NewArg=[type:np,oblig:no,constraints:[case:abl]])  ,
+              ifthenelse( constraint([sem:[hum]],Sconstraints),
+                          NewArg=[type:pp,oblig:no,constraints:[prep:ab,sem:[hum]]],
+                          NewArg=[type:np,oblig:no,constraints:[case:abl]])),
+
+   append([agent:NewArg],Args2,Args3),
+   expand(Args3,ExpandTrees,ExpandPaths,ExpandDistances,w:Weight),
+   flatten(ExpandPaths,Flat),
+   msort(Flat,Sorted),
+   ifthen(Sorted\=[],adjacent([p(X,Y)],Sorted)),
+   \+dup(Sorted),
+
+   insort(ExpandTrees,ST),
+   flatten(ExpandDistances,ED),
+   sum(ED,DistExpand),
+   append([p(X,Y)],Sorted,Path),
+   myplus(Distance,DistExpand,NewDis1),
+   myplus(NewDis1,Distrel,NewDis),
+
+   append(Path,PLrelSorted,CPath1),
+   append(CPath1,PLnpSorted,CPathlist),
+   flatten(CPathlist,Flat2),
+   msort(Flat2,NSorted),
+   \+dup(NSorted),
+   contiguous(NSorted),
+
+   myplus(Weight,MW,TotWeight),
+   myplus(TotWeight,Wrel,TW1),
+   myplus(TW1,3,TW2),
+
+   map(aa,[  pathlist:NSorted,
+             distance:[NewDis],
+             w:TW2,
+             constituent_structure:[lex:Lex,FSpp,ST,object:[head:FSnp,rel_clause:FSrel]]])].
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ALP 217		what exactly is new here?	answer : the whole   [finite,aa3_rel] ....
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+ 
+ % seems to be removable in all safety ......  ALP 218
+ */
+
+
 
 
 % type DICTIS DICENDIS
@@ -5711,13 +5831,6 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
 
 
 
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%
 % NOMINAL PREDS
 %%%%%%%%%%%%%%%%%%%%%
@@ -5757,7 +5870,6 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
 
 % type Deus illuminatio mea
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
 
 
 [finite,nompred2] --->
@@ -5867,20 +5979,6 @@ lex(procurandi, v, [pos:v, class:tr_cod, type:gerund, lex:procurare, txt:procura
 
  map(pred,[cat:pred,argbound:no,class:m,type:finite,gap:[],  pathlist:Sorted, distance:[Dis],
               w:Weight,constituent_structure:[exclamation, subject:FSnp,predicative:FSadjp,C_str_FreeSub]])].
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -6028,21 +6126,6 @@ map(pred,[cat:pred,type:finite,
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % BASIC DECLARATIVE CLAUSES
 
@@ -6060,11 +6143,12 @@ map(pred,[cat:pred,type:finite,
    mapped(vg,FSverb),
    constraint([number:Nsubj,
               person:Psubj,
+			  gender:Gendersubj,                                % ALP210
               type:finite,
               voice:Voice,
               mood:Mood,
               tense:Tense,
-              pathlist:PathlistVerb,   % we should percolate down that info if we wish to check that a subordinator precedes the 
+              pathlist:PathlistVerb,   % we should percolate down that info if we wish to check that a subordinator precedes the
                                        % main verb of its subordinate clause    ALP 201 comment
               lex:Clex,
               w:WVerb],FSverb),
@@ -6072,11 +6156,21 @@ map(pred,[cat:pred,type:finite,
    ifthenelse(constraint([polarity:neg],FSverb), Pol=neg, Pol=pos), % polarity is read off from the verb group
 
 
-   Voice \= middle,                             % middle voice is given a specific treatment of the args
+   Voice \= impersonal,                             % impersonal voice is given a specific treatment of the args
                   % and gets its own clause pattern
 
    lexarg(Clex,arglist:ArgList),
    pick(ws(Lex,_,clause:Clause_Constraints,mwuw:MW,args:Args), ArgList,_),
+   
+ /*  
+  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  ifthenelse(member(subject:SSpecs,Args),
+            member(constraints:SC,SSpecs),
+		 SC=[]),
+		 
+	% PRESENTLY NOT USED	 
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  */ 
 
    ifthen(constraint([person:PersonC],Clause_Constraints),                       % type of possible constraint NOT USED
           constraint([person:PersonC],[person:Psubj])),
@@ -6098,39 +6192,49 @@ map(pred,[cat:pred,type:finite,
                 pick(constraints:Sconstraints,SubjectSpecs,_),
 
                  % make_arg(Sconstraints,NewArg),
+				 
+				
 
-               ifthenelse( Sconstraints=[],
+              ifthenelse( Sconstraints=[],
                                    % no constraint on subj: both types of agent are OK  IF-CLAUSE
                         ( NewArg=[type:pp,oblig:no,constraints:[prep:ab,sem:[hum]]] ;        % THEN-CLAUSE
                       NewArg=[type:np,oblig:no,constraints:[case:abl]])  ,
                                                                                      % ELSE-CLAUSE:
                  ifthenelse(   constraint([sem:[hum]],Sconstraints),   % IF2-clause     % there are constraints: we act accordingly
-                                    NewArg=[type:pp,oblig:no,constraints:[prep:ab,sem:[hum]]],    % THEN2-clause
-                                    NewArg=[type:np,oblig:no,constraints:[case:abl]])),          % ELSE2-clause
-
-
+                                    NewArg=[type:pp,oblig:no,constraints:[prep:ab|Sconstraints]],    % THEN2-clause
+                                    NewArg=[type:np,oblig:no,constraints:[case:abl|Sconstraints]])),          % ELSE2-clause
+			
+								
+                 
                  append([agent:NewArg],Args2,At),
+				 
                  append([subject:NewObjectSpecs],At,Argstomatch) ),
+				 
+			   
                Argstomatch=Args),                                    % active voice : leave arglist as it is
 
 
 
   match_list(Argstomatch,TreeArgs,PathlistArgs,DistanceArgs,
-              sujet([number:Nsubj,gender:_,person:Psubj]),
+              sujet([number:Nsubj,gender:Gendersubj,person:Psubj]),    % gender: ALP210
               finite,
               gap:Gap,
               w:Weight,
               Int,
               PathlistVerb),
 
-
-
- full_expansions(FE,finite),
-   expandkernel(FE,ExpandTrees,ExpandPaths,ExpandDistances,w:WExpand, Int, partial),  % here too weight is computed
-                      % and the interrogative can hide in the adjuncts
   append(PathlistVerb,PathlistArgs,CPathlist),
   flatten(CPathlist,CFlat),
 
+
+ full_expansions(FE,finite),
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+   expandkernel_safe(FE,CFlat,ExpandTrees,ExpandPaths,ExpandDistances,w:WExpand, Int),  % here too weight is computed
+                      % and the interrogative can hide in the adjuncts
+  
+   % ALP 217
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
    flatten(ExpandPaths,EFlat),
@@ -6252,10 +6356,23 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
      % probably too strict
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+/*
 
+subject:[number:pl,gender:masc,pathlist:[p(0,1)],hp:[p(0,1)],index:i(p(0,1)),
+         distance:[0],cat:np,sem:[hum],class:common,lextype:full,origin:noun,person:3,
+		 type:core,lex:miles,txt:milites,case:nom,w:1,constituent_structure:milites]
+*/
 
+  ifthenelse( constraint([subject:[sem:Semlist]],ST),
+          Sem_subject=Semlist,
+		  Sem_subject= []
 
+         ),
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
   ifthen( (constraint([subject:[gender:GENDERinNP1,number:NUMBERinNP1]],ST),
             constraint([predicative:[cat:adjp,case:nom,gender:GENDERinADJ1,number:NUMBERinADJ1]],ST)
@@ -6301,22 +6418,33 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
 
    ifthen(bind_se(ParseTot), true),  % ALP 194 : here we perform se-binding on the clauses as soon as they are mapped
                                      % the general bind_se on the parses ready to be printed
-                                     % embodies the propagation of se_binding on embedded non-finite args 
+                                     % embodies the propagation of se_binding on embedded non-finite args
 
    % PROBLEM with finite clauses that are argbound - we should be able to undo the work carried out by se_binding at clause level
+
 
   map(pred,[cat:pred,
               type:finite,
               pathlistverb:PathlistVerb,   % add ALP 201 if we wish to check that a subordinator precedes the main verb of the subclause
                                              % PathlistVerb is a true path, not necessarily a one word path; the 'precedes' relation should be used
- 
+
               pathlist:NSortedF,
               distance:[Distance],
               illocutionary_force:Force,
               class:m,
-              number:sing,                      % nber, gender, and person of the CLAUSE, not its subject
-              person:3,vgperson:Psubj, % needed in imperative clauses of the first and second persons
-              gender:neuter,
+			  
+              number:sing,                     % the number and gender are those of the clause !!!!!!!!!!!!!!!!
+			  gender:neuter,
+			  person:3,
+			  
+			  numbersubj:Nsubj,
+			  gendersubj:Gendersubj,
+              personsubj:Psubj,
+	
+			  semsubject:Sem_subject,
+			  
+			  vgperson:Psubj, % needed in imperative clauses of the first and second persons
+             
               mood:Mood,
               tense:Tense,
               polarity:Pol,
@@ -6329,12 +6457,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
               constituent_structure:[illocutionary_force:Force,distance:[Distance],vg:FSverbfull|ST]])]. % ST is the sorted list of arg fillers
 
 
-
-
-
-
-
-
+ 
 
 
 % scribit epistulas
@@ -6344,13 +6467,48 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
 
 
 [finite,pred10] --->
-[ mapped(vg,FSverb),
-  constraint([number:Nsubj,person:Psubj,type:finite,voice:Voice,
+[ mapped(coord,_),
+  mapped(vg,FSverb),
+  constraint([number:Nsubj,person:Psubj,gender:Gendersubj, type:finite,voice:Voice,
               mood:Mood, tense:Tense,pathlist:PathlistVerb,lex:Clex, w:WVerb],FSverb),
   ifthenelse(constraint([polarity:neg],FSverb), Pol=neg, Pol=pos),
-  Voice \= middle,
+  Voice \= impersonal,
   lexarg(Clex,arglist:ArgList),
-  pick(ws(Lex,_,clause:Clause_Constraints,mwuw:MW,args:Args), ArgList,_),
+  member(ws(Lex,_,clause:Clause_Constraints,mwuw:MW,args:Args), ArgList),
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
+
+  ifthenelse( (Voice=act,
+               member(subject:SSpecs,Args), 
+			
+			   member(constraints:SC,SSpecs),
+			
+			   member(sem:LS,SC)
+		
+			   ),
+                                  ASemlist=LS,
+							                  ASemlist=[] ),
+  
+
+ 
+  ifthenelse( (Voice=pass,
+               
+               member(object:OSpecs,Args), 
+	  
+			   member(constraints:OC,OSpecs),
+		
+	 		   member(sem:OS,OC)
+		 
+			 ),
+  			                       PSemlist=OS,
+  			   							          PSemlist=[] ),
+											  
+ 
+  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  
+
   pick(subject:SubjectSpecs,Args,Args1),
   pick(constraints:Sconstraints,SubjectSpecs,_), % we need access to the constraints on the subject for two purposes
             % a) passivization b) making sure that there is no LEXICAL constraint on the subject
@@ -6364,28 +6522,33 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
 
               %  make_arg(Sconstraints,NewArg),
 
-                ifthenelse( Sconstraints=[],
+            
+
+              ifthenelse( Sconstraints=[],
                                    % no constraint on subj: both types of agent are OK  IF-CLAUSE
                         ( NewArg=[type:pp,oblig:no,constraints:[prep:ab,sem:[hum]]] ;        % THEN-CLAUSE
                       NewArg=[type:np,oblig:no,constraints:[case:abl]])  ,
                                                                                      % ELSE-CLAUSE:
                  ifthenelse(   constraint([sem:[hum]],Sconstraints),   % IF2-clause     % there are constraints: we act accordingly
-                                    NewArg=[type:pp,oblig:no,constraints:[prep:ab,sem:[hum]]],    % THEN2-clause
-                                    NewArg=[type:np,oblig:no,constraints:[case:abl]])),          % ELSE2-clause
-
-
-                 append([agent:NewArg],Args2,At),
+                                    NewArg=[type:pp,oblig:no,constraints:[prep:ab|Sconstraints]],    % THEN2-clause
+                                    NewArg=[type:np,oblig:no,constraints:[case:abl|Sconstraints]])),          % ELSE2-clause
+			
+				 append([agent:NewArg],Args2,At),
                  append([subject:_],At,Argstomatch) ),  % dummy subject to be dropped by match_list in mode finite_i !!!
 
                Argstomatch=Args),
+
+
 
   % we should look for constraints on the subject - if there is a lexical constraint we need the subject in the clause and cannot drop it
   % we do not build the non-finite incomplete clause
 
             \+member([lex:_],Sconstraints),
+			
+		
 
   match_list(Argstomatch,TreeArgs,PathlistArgs,DistanceArgs,
-              sujet([number:Nsubj,gender:_,person:Psubj]),
+              sujet([number:Nsubj,gender:Gendersubj,person:Psubj]),
 
               finite_i,     % indicates that we should not look for a subject !!!!!!!!!!!!!!!!!!!
 
@@ -6422,32 +6585,45 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
   myplus(T1,WExpand,T2),
   myplus(T2,MW,Wtot),
   append([selected_reading:Lex],FSverb,FSverbfull),
-
-  map(pred,[cat:pred,
-              type:finite_i,          % records its subjectless nature
-              pathlist:Sorted,distance:[Distance],
-              number:Nsubj,person:Psubj,gender:_,
-              class:m,
-              mood:Mood, tense:Tense,
-              polarity:Pol,
-              gap:Gap,
-              w:Wtot,
-              constituent_structure:[vg:FSverbfull|ST]])].
+  
+  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%			   
+ 	ifthenelse(Voice=pass,Semlist=PSemlist,Semlist=ASemlist),		   
+  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  
 
 
+ map(pred,[cat:pred,
+             type:finite_i,          % records its subjectless nature
+             pathlist:Sorted,
+			 mood:Mood,
+			 distance:[Distance],
+			 
+             number:sing,                     % the number and gender are those of the clause !!!!!!!!!!!!!!!!
+		     gender:neuter,
+		     person:3,
+		  
+		     numbersubj:Nsubj,
+		     gendersubj:Gendersubj,
+             personsubj:Psubj,
+			 
+	         sem_constraints:Semlist,
+		     class:m,
+             tense:Tense,
+             polarity:Pol,
+             gap:Gap,
+             w:Wtot,
+             constituent_structure:[vg:FSverbfull|ST]])].
+ 
 
 
 
 
 
+%%%%%%%%%%%%%%%%%%%
+% IMPERSONAL VOICE
+%%%%%%%%%%%%%%%%%%%
 
-
-%%%%%%%%%%%%%%%
-% MIDDLE VOICE
-%%%%%%%%%%%%%%%
-
-% Middle Voice in this parser is a mere technical term - nothing to do with middle voice as diathesis
-% it is meant to account for 'impersonal passives', which are not really passives either
+% Impersonal Voice is meant to account for 'impersonal passives', which are not really passives at all
 
 % insanitur etc...
 
@@ -6457,7 +6633,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
   constraint([number:sing,
               person:3,
               type:finite,
-              voice:middle,    % conditions are strict : third person sg middle voice
+              voice:impersonal,    % conditions are strict : third person sg impersonal voice
 
               mood:Mood,
               tense:Tense,
@@ -6469,7 +6645,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
   pick(ws(Lex,_,clause:Clause_Constraints,mwuw:MW,args:Args), ArgList,_),
 
   ifthenelse( (pick(object:OSpecs,Args,Args1), constraint([type:np],OSpecs)),
-                                                     % NP as objects excluded with middles
+                                                     % NP as objects excluded with impersonals
              Nargs=Args1, Nargs=Args),
 
   match_list(Nargs,TreeArgs,PathlistArgs,DistanceArgs,
@@ -6505,7 +6681,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
               type:finite,class:m,
               pathlist:Sorted,distance:[Distance],
               number:sing,person:3,mood:Mood, tense:Tense,
-              voice:middle,gender:_,
+              voice:impersonal,gender:_,
               argbound:no,
               illocutionary_force:statement,
               gap:[],
@@ -6558,7 +6734,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
  constraint([type:nonfinite_i,        % second part : the pred assigned to the subject
              mood:infinitive,       % infinitive without its own subject
              pathlist:Pathlistpred, distance:[Distpred],
-             number:Nsubj,gender:Gsubj,case:nom,person:Psubj,
+             number:sing,gender:neuter,case:Case,person:3,
              gap:[],w:Wpred,
              constituent_structure:C_str_pred], FSpred),
 
@@ -6566,6 +6742,36 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
  \+dup(PL),
  msort(PL,Sorted),
 
+
+ % Distance is Distnp+Distpred,
+ % Weight is WNP+Wpred+WVerb+1,
+ myplus(Distnp,Distpred,Distance),
+ myplus(WNP,Wpred,T1),
+ myplus(T1,WVerb,T2),
+ myplus(T2,1,Weight),
+ map(pred,[cat:pred,
+             type:finite,
+             pathlist:Sorted,
+			 class:m,
+             pathlistverb:PathlistVerb,  % ALP 201
+             distance:[Distance],
+			 gender:neuter,
+             number:sing,
+			 person:3,   
+             mood:indicative,
+             tense:Tense,
+			 polarity:Pol,
+             illocutionary_force:statement,
+             argbound:no,
+             gap:[],
+             w:Weight,
+             add:no,           % just the clause
+             constituent_structure:[vg:FSverb,
+                    % subject:C_str_NP,
+                    pred:[subject:FSnp,pred:C_str_pred]]]) ].  % quite a specific tree !
+
+
+/*
  % Distance is Distnp+Distpred,
  % Weight is WNP+Wpred+WVerb+1,
  myplus(Distnp,Distpred,Distance),
@@ -6591,19 +6797,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
                     % subject:C_str_NP,
                     pred:[subject:FSnp,pred:C_str_pred]]]) ].  % quite a specific tree !
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+*/
 
 
 %%%%%%%%%%%%%%%%%%%%%%
@@ -6620,7 +6814,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
 
  constraint([argbound:yes, mood:Mood, lex:Lex],Fsubordinator),    % the subordinator is arg-bound
                                                                   % and can specify mood
- constraint([type:finite,class:m, pathlistverb:PathlistVerb,  
+ constraint([type:finite,class:m, pathlistverb:PathlistVerb,
              pathlist:PL1,distance:Distance,                      % we have a finite clause with the right mood
              gap:[],             % and gapless
              mood:Mood,
@@ -6629,7 +6823,7 @@ ifthen( (constraint([object:[gender:GENDERinNP,number:NUMBERinNP]],ST),
              w:Weight,
              constituent_structure:Head],Fp1),
 
-precedes([p(A,B)],PathlistVerb),                 % ALP 201
+ifthenelse(precedes([p(A,B)],PathlistVerb),BonusP=3,BonusP=0),                 % ALP 207
 
 
 
@@ -6645,6 +6839,7 @@ precedes([p(A,B)],PathlistVerb),                 % ALP 201
  % weight is increased because it is an argument
  myplus(Weight,3,NW),
  myplus(NW,BonusC,NWW),
+ myplus(NWW,BonusP,NWWW),    % ALP 207
 
  map(pred,[cat:pred,type:finite,
              pathlist:Sorted,distance:Distance,pathlistverb:PathlistVerb,  % ALP 201
@@ -6652,7 +6847,7 @@ precedes([p(A,B)],PathlistVerb),                 % ALP 201
              number:_,person:_,gender:_,case:_,
              mood:Mood,
              tense:Tense,
-             w:NWW,
+             w:NWWW,      % ALP 207
              subordinator:Lex,                 % we keep track of which subordinator is used
              argbound:yes,                     % and declare the clause arg-bound, not free-standing
              constituent_structure:Head])].
@@ -6826,6 +7021,12 @@ precedes([p(A,B)],PathlistVerb),                 % ALP 201
           MoodMain=indicative,
           MoodSub=indicative),
           Clausesem=open),
+		  
+ ifthen( (constraint([lex:si],Fsubordinator),     % OPEN condition
+          MoodMain=imperative,
+          MoodSub=indicative),
+          Clausesem=open),
+		  
 
  ifthen( (constraint([lex:si],Fsubordinator),                   % POTENTIALIS
           MoodSub=subjunctive,
@@ -6883,11 +7084,12 @@ precedes([p(A,B)],PathlistVerb),                 % ALP 201
 
  mapped(pred,SubClause),
  constraint([type:finite,class:m,pathlist:PLSub,distance:Dis, gap:[],
-             pathlistverb:PathlistVerb, % ALP 201 
+             pathlistverb:PathlistVerb, % ALP 201
 
              mood:MoodSub, tense:TenseSub,w:W1,constituent_structure:HeadSub],SubClause),
+			 
+ precedes([p(StartSubordinator,EndSubordinator)],PathlistVerb),
 
- precedes([p(StartSubordinator,EndSubordinator)],PathlistVerb),  % ALP 201
 
  start(PLSub,StartSubClause), %  possible displacement of
                                 % the subject and other constituents out of the subordinate
@@ -6936,22 +7138,6 @@ msort(NPLSub2,NPL1sorted),
              w:Wtot,subordinator:Fsubordinator,
              argbound:no,
              constituent_structure:[LexSub,HeadSub]])].
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -7418,22 +7604,6 @@ insort(AllTrees, NST),
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % RELATIVE CLAUSES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -7460,7 +7630,7 @@ insort(AllTrees, NST),
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 [finite,rel_clause_1] --->
-[ (Function=subject; Function=object; Function=i_object;Function=object_i;Function=adjunct),
+[ (Function=subject; Function=object; Function=i_object;Function=arg;Function=object_i;Function=adjunct),  % arg addition ALP 220
 
  mapped(relative,[from:X,to:Y|FS1]),    % a relative pronoun
 
@@ -7529,9 +7699,11 @@ insort(AllTrees, NST),
 
 
 [finite,rel_clause_1a] --->
-[ (Function=subject; Function=object; Function=i_object;Function=object_i;Function=adjunct),
+[ mapped(relative,[from:X,to:Y|FS1]),    % a relative pronoun
 
- mapped(relative,[from:X,to:Y|FS1]),    % a relative pronoun
+(Function=subject; Function=object; Function=i_object;Function=object_i;Function=adjunct),
+
+ 
 
  ifthenelse( mapped(punct,[from:AA,to:X, lex:comma|_]), % comma ?
              (Adtopath=[p(AA,X)],Rel_type=non_restrictive),     % YES
@@ -7788,8 +7960,11 @@ insort(AllTrees, NST),
                          reltype:Rel_type,
        mood:Mood,
                          tense:Tense,
-                         constraints:[sem:[loc]],  % and a semantic one (must be a place of some sort;
+						 constraints:[],
+                  %       constraints:[sem:[loc]],  % and a semantic one (must be a place of some sort;
                % this is checked by imposing the loc value
+			   % it might very well be too severe
+			   % ALP 220
                          w:Weight,
                          constituent_structure:C_str]) ].
 
@@ -7922,7 +8097,6 @@ map(np,[pathlist:PL,hp:[],distance:[Distance],
              lex:dummy_np,w:(Weight/3), % low weight
              constituent_structure:[head:[lex:dummy_np, number:sing,gender:masc,person:3,index:_,
                           rel_clause:[head:Cstrnoun, rel_clause:C_str]]]])].
-
 
 
 
@@ -8097,11 +8271,6 @@ map(np,[pathlist:Sorted,hp:HPnp,index:Index,distance:Distance,
 
 
 
-
-
-
-
-
 % PP constraints
 %%%%%%%%%%%%%%%%
 
@@ -8147,25 +8316,6 @@ myplus(A,B,0) :- var(A),
 myplus(A,B,A) :- var(B), !.
 myplus(A,B,B) :- var(A), !.
 myplus(A,B,Sum) :- Sum is A+B.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -8227,8 +8377,8 @@ ifthenelse(extremity(Path1,Xminus1), MalusDis is 4, MalusDis is 0),             
  myplus(Distance,MalusDis,FDistance),                % + MalusDis   ALP 199
 
  myplus(Weight1,Weight2,Weight),
- 
- 
+
+
  map(adjp,[cat:adjp,pathlist:Sorted,hp:HL,distance:[FDistance],             % ALP 199
              case:Case,number:N, gender:G,type:Type,lex:Lex1,w:Weight,
              constituent_structure:[head:Fadj1,coord:Coord,head:Fadj2]])
@@ -8297,13 +8447,6 @@ ifthenelse(extremity(Path1,Xminus1), MalusDis is 4, MalusDis is 0),             
              constituent_structure:[head:Fadj1,coord:Coord,head:Fpp]])
  % map(flags,nocoord2)
 ].
-
-
-
-
-
-
-
 
 
 
@@ -8527,9 +8670,9 @@ ifthenelse(contiguous(Sorted),NUMBER=pl,NUMBER=NUMBER1),
 
 ifthenelse( Case=gen,
 
-            (map(np,[pathlist:Sorted, hp:HL1,index:i(HL),distance:[Distance],    % two hp features                      
+            (map(np,[pathlist:Sorted, hp:HL1,index:i(HL),distance:[Distance],    % two hp features
            sem:Sem,class:common,lex:Lexnp1,lextype:full,type:core,
-           number:NUMBER, person:3, gender:Gout,case:gen,w:Weight,coord:yes,            
+           number:NUMBER, person:3, gender:Gout,case:gen,w:Weight,coord:yes,
            constituent_structure:[head:Fnp1,coord:Coord, head:Fnp2]]),
 
            map(np,[pathlist:Sorted, hp:HL2,index:i(HL),distance:[Distance],             % ALP 197 : HL2 as alternative HeadPath for the measure of
@@ -8539,15 +8682,12 @@ ifthenelse( Case=gen,
             ),
 
 
-           map(np,[pathlist:Sorted, hp:HL1,index:i(HL),distance:[Distance],                   
+           map(np,[pathlist:Sorted, hp:HL1,index:i(HL),distance:[Distance],
            sem:Sem,class:common,lex:Lexnp1,lextype:full,type:core,
-           number:NUMBER, person:3, gender:Gout,case:Case,w:Weight,coord:yes,            
+           number:NUMBER, person:3, gender:Gout,case:Case,w:Weight,coord:yes,
            constituent_structure:[head:Fnp1,coord:Coord, head:Fnp2]])
            ),
-
-         
-
-map(flags,nocoord2)].
+           map(flags,nocoord2)].
 
 
 
@@ -8842,10 +8982,6 @@ map(flags,nocoord2)].
 
 
 
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % CLAUSES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -8905,8 +9041,6 @@ map(participle_clause,[pathlist:Sorted, hp:HL,distance:[Distance],
            type:Type,cat:ppclause,lex:Lex,
            number:N1, gender:G1,case:C1,w:Weight,
            constituent_structure:[C_str1,coord:Coord, C_str2]])].
-
-
 
 
 
@@ -9106,6 +9240,10 @@ map(pred,[cat:pred,type:gerund, class:m,    % type:gerund is how we specify them
              w:W2,
              constituent_structure:Head2],Fp2),
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+ persistent_subject_attempt(Head1,Head2,Persistent),
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%			 
+
  append(PL1,[p(X,Y)],PL1new),  % add coordinator to the path
  append(PL1new,PL2,PL),
  myappend(Gap1,Gap2,Gap),      % special type of append for gaps - tries to get rid of empty gaps
@@ -9125,6 +9263,7 @@ map(pred,[cat:pred,type:gerund, class:m,    % type:gerund is how we specify them
              mood:Mood, tense:Tense,
              class:m,
              number:Nsubj,person:Psubj,gender:_,
+	
              gap:Gap,
              w:Weight,
              constituent_structure:[head:Head1,coord:Coord, head:Head2]])].
@@ -9177,8 +9316,8 @@ map(pred,[cat:pred,type:gerund, class:m,    % type:gerund is how we specify them
   myplus(W1,W2,Weight),
   myplus(Weight,1,TWeight), % bonus for conjoined preds
 
- 
- 
+
+
  map(pred,[cat:pred,type:finite,
              pathlist:Sorted,distance:[Distance],
              argbound:no,
@@ -9251,7 +9390,7 @@ constraint([type:finite,class:s,subordinator:Fs1,
 % subject + coordinated verb group
 % rex scribit epistulas et legit librum
 % -> rex scribit epistulas + legit librum
-% find a pred and record person, number of the subject
+% find a pred and record person, number and gender of the subject
 % insert coord
 % find a finite pred with no subject
 % check subject features
@@ -9259,6 +9398,7 @@ constraint([type:finite,class:s,subordinator:Fs1,
 
 % this looks a bit ad hoc ;-)
 % you bet !
+
 
 
 [coord2,c2_7] --->
@@ -9273,22 +9413,64 @@ constraint([type:finite,class:s,subordinator:Fs1,
  start(PL2,Y),
 
 
- constraint([type:finite,class:m,
+ constraint([type:finite,
+             class:m,
              pathlistverb:PathlistVerb, % ALP 201
              mood:Mood,
              tense:Tense,
             distance:[Distp1],
-             number:Nsubj,      % subject features have to be shared
-             person:Psubj,
-             constituent_structure:Head1,gap:Gap1,w:W1],Fp1),
+		
+		
+			 semsubject:Sem_subject, %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+		                                           
+             numbersubj:Nsubj,      % subject features have to be shared
+             personsubj:Psubj,
+			 gendersubj:Gendersubj,
+			 
+             constituent_structure:Head1,
+			 gap:Gap1,
+			 w:W1],Fp1),
 
  constraint([type:finite_i,      % subjectless
              mood:Mood,
-            distance:[Distp2],
-             number:Nsubj,                        % the subject is shared
-             person:Psubj,
-             constituent_structure:Head2,gap:Gap2,w:W2],Fp2),
+             distance:[Distp2],
+           
+		     numbersubj:Nsubj,                        % the subject is shared
+			 personsubj:Psubj,
+			 gendersubj:Gendersubj,
+			
+		     sem_constraints:Sem_list,  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%                                
+             constituent_structure:Head2,
+			 gap:Gap2,
+			 w:W2],Fp2),
+			 
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+check_sem(Sem_subject,Sem_list,Sem_Bonus),
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+
+/*
+
+% REMINDER:
+
+check_sem(Sem_subject,[],0):- !.
+
+check_sem([],_,0) :- !.
+	
+check_sem(Sem_subject,Sem_list,Bonus) :-
+                                  member(Feature,Sem_subject),
+                                  sfok2(Feature,Sem_list,Bonus),!.
+check_sem(_,_,0).								  
+
+sfok2(Sem,Semlist,1) :- inlist(Sem,Semlist),
+                     !.
+
+sfok2(Sem,Semlist,0) :- subclass(Sem,Hypo),
+                     inlist(Hypo,Semlist),!.
+					 
+
+*/                                    
 
 
  append(PL1,[p(X,Y)],PL1new),  % add coordinator to the path
@@ -9302,23 +9484,37 @@ constraint([type:finite,class:s,subordinator:Fs1,
   myplus(W1,W2,Weight),
 
   myplus(Weight,2,WeightWithBonus),
+  myplus(WeightWithBonus,Sem_Bonus,Final_Weight),
 
  myappend(Gap1,Gap2,Gaps),    % adding up the gaps, i.e. getting rid of empty gaps
 
- map(pred,[cat:pred,type:finite,
+ map(pred,[cat:pred,
+             type:finite,
              pathlist:Sorted,distance:[Distance],
              pathlistverb:PathlistVerb,                        % ALP 201
-             number:Nsubj,person:Psubj,
-             gender:neuter,
-             mood:Mood, tense:Tense,
+             
+			 number:sing,
+			 person:3,
+			 gender:neuter,
+			 
+			 numbersubj:Nsubj,
+			 personsubj:Psubj,
+             gendersubj:Gendersubj,
+			 
+			 semsubject:Sem_subject,
+             
+			 mood:Mood, 
+			 tense:Tense,
              class:m,
              argbound:no,
              gap:Gaps,
-             w:WeightWithBonus,
-             constituent_structure:[head:Head1,coord:Coord, head:Head2]])].
-
-
-
+             w:Final_Weight,
+             constituent_structure:[head:Head1,coord:Coord, head:Head2]])].    
+			 
+			 
+			 
+			 
+			 
 
 % NONFINITE
 %%%%%%%%%%%
@@ -9357,6 +9553,8 @@ constraint([type:finite,class:s,subordinator:Fs1,
              distance:[Distp2],
              gap:Gap2,w:W2,
              constituent_structure:Head2],Fp2),
+			 
+			 
 
 
  append(PL1,[p(X,Y)],PL1new),  % add coordinator to the path
@@ -9537,28 +9735,6 @@ constraint([type:nonfinite_i,              % no subject for the infinitives
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % PROCEDURES RELATING TO THE PATH
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -9627,6 +9803,8 @@ relaxadjacent([p(X,_)|_],PL2) :- last(PL2, p(_,Y)), succ(Y,X).
 %%%%%%%%%%%%%%%%%%%
 
 % a distance of 1 or 2 (in the case of relaxadjacent2) is allowed between the two corresponding pairs
+
+ relaxadjacent(PL1,PL2) :- adjacent(PL1,PL2),!.
 
  relaxadjacent(PL1,PL2) :- member(p(_,Y),PL1), member(p(X,_),PL2), succ(Y,X),!.
  relaxadjacent(PL1,PL2) :- member(p(_,Y),PL2), member(p(X,_),PL1), succ(Y,X).
@@ -9721,11 +9899,6 @@ relaxedadjacent2_n(H1,H2,G1,G2,n) :- succ(G2,X),
                                      succ(X,H1),
                                                  \+ mapped(noun,[from:G2,to:X|_]),
                                                  \+ mapped(noun,[from:X,to:H1|_]).
-
-
-
-
-
 
 
 
@@ -9865,7 +10038,7 @@ relaxedadjacent8_cgn(PL1,PL2,Case,Gender,Nb) :- member(p(_,A),PL1), member(p(I,_
                                                              (mapped(noun,[from:G,to:H|FSnoun7]),
                                                              constraint([case:Case,gender:Gender,number:Nb],FSnoun7));
                                                              (mapped(noun,[from:H,to:I|FSnoun8]),
-                                                             constraint([case:Case,gender:Gender,number:Nb],FSnoun8))                                           
+                                                             constraint([case:Case,gender:Gender,number:Nb],FSnoun8))
                                                     )),
                                                 !, fail.
 
@@ -9889,10 +10062,10 @@ relaxedadjacent9_cgn(PL1,PL2,Case,Gender,Nb) :- member(p(_,A),PL1), member(p(J,_
                                                              (mapped(noun,[from:G,to:H|FSnoun7]),
                                                              constraint([case:Case,gender:Gender,number:Nb],FSnoun7));
                                                              (mapped(noun,[from:H,to:I|FSnoun8]),
-                                                             constraint([case:Case,gender:Gender,number:Nb],FSnoun8));      
+                                                             constraint([case:Case,gender:Gender,number:Nb],FSnoun8));
                                                              (mapped(noun,[from:I,to:J|FSnoun9]),
-                                                             constraint([case:Case,gender:Gender,number:Nb],FSnoun9))                                       
-                                                   
+                                                             constraint([case:Case,gender:Gender,number:Nb],FSnoun9))
+
                                                  )),
                                                 !, fail.
 
@@ -9915,6 +10088,20 @@ contiguous([p(_,Y),p(Y,Z)|Tail]) :- contiguous([p(Y,Z)|Tail]).
 % in quasicontiguous we allow one or two or even three or even four elements to be out of place, i.e.
 % out of the clause they belong to, provided they themselves are found together
 
+
+
+
+laxquasicontiguous2(L) :- pick(A,L,L1),
+                          pick(B,L1,L2),
+                          contiguous(L2),
+                          !.      % allows the outsiders not to be together
+
+% Horatius: me Romaene poemata censes scribere posse inter tot curas totque labores?
+% Both 'me' and 'censes' are outsiders
+
+
+
+
 quasicontiguous(L) :- contiguous(L), !. % Qui peut le plus...
 
 quasicontiguous(L) :- pick(_,L,L1),
@@ -9929,14 +10116,10 @@ quasicontiguous2(L) :- pick(A,L,L1),
                        contiguous([A,B]),
                        contiguous(L2),
                        !.     % TWO OUT IF TO BE FOUND TOGETHER
+					   
+					   
 
-laxquasicontiguous2(L) :- pick(A,L,L1),
-                          pick(B,L1,L2),
-                          contiguous(L2),
-                          !.      % allows the outsiders not to be together
 
-% Horatius: me Romaene poemata censes scribere posse inter tot curas totque labores?
-% Both 'me' and 'censes' are outsiders
 
 
 quasicontiguous3(L) :- quasicontiguous2(L),
@@ -10097,19 +10280,6 @@ start([p(Start,_)|_],Start).
 precedes(P1,P2) :- extremity(P1,Extremity),
                    start(P2,Start),
                    Extremity =< Start.
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -10328,22 +10498,6 @@ sum([H|T],Sum):- sum(T,Tsum),
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % DEALING WITH THE PREDICATE'S ARGLIST
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -10394,9 +10548,6 @@ match_list(Args,                             % list of args to be satisfied
   match_list(RemainingArgs,ArgTrees,PathlistArgs,DistanceArgs,sujet(SConstraints),
              nonfinite,gap:Gap,w:W,Int,PathlistVerb).
              %  the remaining args are looked for as in any nonfinite clause
-
-
-
 
 
 
@@ -10479,11 +10630,7 @@ match_list([_:Specs|RemainingArgs],
 
 
 
-
-
 match_list([],[],[],[0],_,_,_,w:0,_,_).
-
-
 
 
 
@@ -10540,9 +10687,15 @@ ifthen(constraint([type:int],OutSpecs),Int=int),  % we register the fact that it
                                                  % the subject constraints are imposed -
                                                  % after all this is why they were carried over from the verb group
                                                  % down to here !
+																								 
+
 
 constraint(Cs,OutSpecs),                          % applying all other relevant constraints
-constraint([pathlist:PathlistArg, distance:DistanceArg,w:W],OutSpecs).
+
+sem_penalty(Cs,OutSpecs,SemPenalty),
+constraint([pathlist:PathlistArg, distance:DistanceArg,w:W0],OutSpecs),
+W is W0 - SemPenalty.
+
 
 
 % summing up:
@@ -10584,15 +10737,28 @@ match(subject:Specs,
 
 % we need a penalty for introducing a contextual subject - as there may be a true one around...
 
-ifthen(Psubj=1,constraint([gender:Gendersubj],[gender:or([masc,fem])])),
-ifthen(Psubj=2,constraint([gender:Gendersubj],[gender:or([masc,fem])])),
-ifthenelse(Psubj=3,W=(-3),W=0),     % the penalty applies only to third person subjects    % ALP 201 penalty to be changed
+% ifthen(Psubj=1,constraint([gender:Gendersubj],[gender:or([masc,fem])])),
+% ifthen(Psubj=2,constraint([gender:Gendersubj],[gender:or([masc,fem])])),
+% the gender of the subject should be inherited through the constraints set by the predicate : nigra sum, oblita es, etc.
+
+% we should assign a weight to 1st and 2nd person subjects
+% sumus enim sodomitae : if we want sodomitae to be predicative, and not i_object as in esse alicui (belong to someone)
+% we need to make sure that the concord between understood 'nos' and predicative 'sodomitae' carries weight
+% ALP 218
+
+
+
+
+ifthenelse(Psubj=3,W=(-6),W=0),     % the penalty applies only to third person subjects    % ALP 201 penalty to be changed
                                                                                            % according to text type and contents !!!!!
+																						   
+																						   % -6 is ALP208 confirmed ALP210
 
 
-% ALP 201 PENALTY FOR CONTEXTUAL SUBJECT
-% check : sua fata habent libelli    needs -3 to recognize libelli as subject
-% ille sapientissimus vir ut Ithacam videret  needs -2 to keep ille sapientissimus vir together
+% PENALTY FOR CONTEXTUAL SUBJECT
+% check : sua fata habent libelli    			needs -6 for libelli to be parsed as subject
+% ille sapientissimus vir ut Ithacam videret  	needs -2 to keep ille sapientissimus vir together
+
 % versabitur .... in campo exercitus : detach exercitus from campo : problem lies elsewhere, in the treatment of ellipsis
 
 
@@ -10600,9 +10766,9 @@ ifthenelse(Psubj=3,W=(-3),W=0),     % the penalty applies only to third person s
 constraint([type:np],Specs),                     % the dummy subject must assume np status (not pred)
 constraint([constraints:Cs],Specs),
 constraint(Cs,[number:Nsubj,gender:Gendersubj,person:Psubj,case:nom,sem:_]),
-not(constraint([lex:_],Cs)).  % we cannot supply a dummy subject if a definite lex is required !!!!
+not(member(lex:LexRequired,Cs)).  % we cannot supply a dummy subject if a definite lex is required !!!!
 
-% this subject is the only one to spot 'source:context_retrievable'
+% this subject is the only one to sport 'source:context_retrievable'
 % the info should be used for the association of participle clauses with subjects,
 % once the arg structure has been explored in finite clauses
 
@@ -10642,9 +10808,11 @@ pick(number:NumberinSpecs,FSSpecs,FSSpecs1), pick(gender:GenderinSpecs,FSSpecs1,
 
 ifthen(constraint([type:int],OutSpecs),Int=int),
 constraint([person:Psubj,case:acc],OutSpecs),
-constraint(Cs,OutSpecs),
-constraint([pathlist:PathlistArg, distance:DistanceArg,w:W],OutSpecs).
 
+constraint(Cs, OutSpecs),                                 % revised ALP 215
+sem_penalty(Cs,OutSpecs,SemPenalty),
+constraint([pathlist:PathlistArg, distance:DistanceArg,w:W0],OutSpecs),
+W is W0 - SemPenalty.
 
 
 
@@ -10760,6 +10928,7 @@ constraint([constraints:Cs],Specs),
 mapped(T,FSSpecs),
 ifthen(constraint([type:int],FSSpecs),Int=int),
 constraint(Cs,FSSpecs),
+sem_penalty(Cs,FSSpecs,SemPenalty),
 ifthenelse(T = phrase,                                                 % IF
            (DistanceArgN=[0],OutSpecs=[]),                              % THEN discard phrase-related info, it gets included in the Lex
            (constraint([distance:DistanceArg],FSSpecs), Out=FSSpecs) % ELSE keep the info
@@ -10773,8 +10942,11 @@ distancev(PathlistVerb, PathlistArg,DistanceVA),  % DistanceVA should be recorde
 						  % 'ubi' is a whole constituent, not just any old word
 
 binding_se(ClauseType,Nsubj,Gendersubj,Out,OutSpecs,Bonus),
-myplus(W,1,Wtot),
-Wout is Wtot-(DistanceVA/100),         % distance from arg bearer decreases weight assigned to arg (very slightly...)
+myplus(W,4,Wtot),                                            % increasing weight of arguments ALP 206
+																% eos pollicitos operam suam domum dimittit (domum : arg assigned to dimittit, not cplt of operam)
+																
+																
+Wout is Wtot-(DistanceVA/100)-SemPenalty,         % distance from arg bearer decreases weight assigned to arg (very slightly...)
 Wtout is Wout+Bonus.
 
 
@@ -10805,7 +10977,7 @@ ifthenelse(mapped(flags,active(se)),  % IF1 CONDITION
                                                              ifthenelse(  ( member(lex:pp3refl,ObjectIn) ,   % IF 3 CONDITION
                                                                             member(emphasis:no,ObjectIn)
                                                                            ),
- 
+
                                                                                     ( pick(gender:GIN,ObjectIn, OI1),   % THEN 3 ACTION
                                                                                       pick(number:NIN,OI1,OI2),
                                                                                       pick(index:IndexIN,OI2,OI3),
@@ -10813,7 +10985,7 @@ ifthenelse(mapped(flags,active(se)),  % IF1 CONDITION
                                                                                       append(H1,[object:ObjectOut],NewCS),
                                                                                       append(Out1,[constituent_structure:NewCS],OutSpecs),
                                                                                        Bonus is 1),
-                                                                                                                                                          
+
                                                                           (Bonus is 0,OutSpecs=Out))),    % ELSE 3
 
 
@@ -10827,7 +10999,7 @@ ifthenelse(mapped(flags,active(se)),  % IF1 CONDITION
                                                              ifthenelse(  ( member(lex:pp3refl,IObjectIn) ,   % IF 3 CONDITION
                                                                             member(emphasis:no,IObjectIn)
                                                                            ),
- 
+
                                                                                     ( pick(gender:IGIN,IObjectIn, IOI1),   % THEN 3 ACTION
                                                                                       pick(number:ININ,IOI1,IOI2),
                                                                                       pick(index:IndexIIN,IOI2,IOI3),
@@ -10835,14 +11007,14 @@ ifthenelse(mapped(flags,active(se)),  % IF1 CONDITION
                                                                                       append(H2,[i_object:IObjectOut],INewCS),
                                                                                       append(Out1,[constituent_structure:INewCS],OutSpecs),
                                                                                       Bonus is 1),
-                                                                                                                                                          
+
                                                                           (Bonus is 0,OutSpecs=Out))),    % ELSE 3
 
 
                                          (Bonus is 0, OutSpecs=Out))                     % ELSE 2
-                                                       ), 
+                                                       ),
 
-                                   
+
 
              (Bonus is 0, OutSpecs=Out)).  % ELSE 1
 
@@ -10851,16 +11023,18 @@ ifthenelse(mapped(flags,active(se)),  % IF1 CONDITION
 % same need to be done for other args within the clause, CS, developing new ifthenelse to be Or'ed to the one above for the object, cf what
 % we find in top se-binding:
 
-/* 
+/*
 ifthen(   constraint([prep_cplt:PREPCPLT1],Parse), true),
 ifthen(   constraint([prep_phrase_adjunct_1:PREPADJ1],Parse), true),
 ifthen(   constraint([prep_phrase_adjunct_2:PREPADJ2],Parse), true),
 ifthen(   constraint([prep_phrase_adjunct_3:PREPADJ3],Parse), true),
 */
-					
+
 
 
 binding_se(ClauseType,_,_,Out,Out,0) :- not(ClauseType = finite).
+
+
 
 
 
@@ -10875,14 +11049,16 @@ constraint([constraints:Cs],Specs),
 mapped(T,FSSpecs),
 ifthen(constraint([type:int],FSSpecs),Int=int),
 constraint(Cs,FSSpecs),
+sem_penalty(Cs,FSSpecs,SemPenalty),
 ifthenelse(T = phrase,                                                 % IF
            (DistanceArgN=0,OutSpecs=[]),                              % THEN discard phrase-related info, it gets included in the Lex
            (constraint([distance:DistanceArg],FSSpecs), Out=FSSpecs) % ELSE keep the info
           ),
 constraint([pathlist:PathlistArg, w:W],Out),
 distancev(PathlistVerb, PathlistArg,DistanceVA),
-myplus(W,1,Wtot),
-Wout is Wtot-(DistanceVA/100).
+myplus(W,2,Wtot),
+Wout is Wtot-(DistanceVA/100)-SemPenalty.
+
 
 
 
@@ -11058,14 +11234,6 @@ constraint([type:Type,constraints:Constraints],Specs).
 
 
 
-
-
-
-
-
-
-
-
 % CLAUSAL CONSTRAINTS
 %%%%%%%%%%%%%%%%%%%%%
 
@@ -11081,14 +11249,6 @@ clause_constraints([],_).
 
 % they are meant to cover restrictions on the whole clause,
 % e.g. concerning polarity (e.g. non pili/haud magni facere)
-
-
-
-
-
-
-
-
 
 
 
@@ -11112,8 +11272,8 @@ clause_constraints([],_).
 expandkernel([Function:Specs|Others], [Function:FSpecs|OtherTrees],
              [PathFirst|OtherPaths],[DistFirst|OtherDists],
              w:WT, Int, _Nat) :-                                % the Int arg remains an uninstantiated variable
-                        % unless an interrogative element is spotted in the
-                  % specifications of the filler
+                                                                % unless an interrogative element is spotted in the
+                                                                % specifications of the filler
 constraint([type:Type,constraints:Constraints], Specs),
 mapped(Type,FSpecs),
 ifthen(constraint([type:int],FSpecs),Int=int),
@@ -11131,7 +11291,46 @@ expandkernel([],[],[],[0],w:0, _, _).
 
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ALP 217
 
+
+% SAFE INCREMENTAL PRUNING EXPANDKERNEL (100% EQUIVALENT TO EXPANDKERNEL)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+expandkernel_safe(FE, CFlat, ExpandTrees, ExpandPaths, ExpandDistances, w:WT, Int) :-
+    msort(CFlat, SortedCore),
+    ek_safe(FE, SortedCore, ExpandTrees, ExpandPaths, ExpandDistances, w:WT, Int).
+
+ek_safe([Function:Specs|Others], CurrentSorted,
+        [Function:FSpecs|OtherTrees], [PathFirst|OtherPaths], [DistFirst|OtherDists],
+        w:WT, Int) :-
+    constraint([type:Type, constraints:Constraints], Specs),
+    mapped(Type, FSpecs),
+    constraint(Constraints, FSpecs),
+    constraint([pathlist:PathFirst, distance:DistFirst, w:Weight], FSpecs),
+
+    % Guard 1: Prune overlapping tokens immediately instead of after all 9 slots %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    append(PathFirst, CurrentSorted, NextRaw),
+    msort(NextRaw, NextSorted),
+    \+ dup(NextSorted),
+
+    ifthen(constraint([type:int], FSpecs), Int=int),
+    ek_safe(Others, NextSorted, OtherTrees, OtherPaths, OtherDists, w:Ws, Int),
+    myplus(Weight, Ws, WT).
+
+% Optional slot skipped (identical to original expandkernel)
+
+ek_safe([_:_|Others], CurrentSorted,
+        OtherTrees, OtherPaths, OtherDists,
+        w:W, Int) :-
+    ek_safe(Others, CurrentSorted,
+            OtherTrees, OtherPaths, OtherDists,
+            w:W, Int).
+
+ek_safe([], _, [], [], [0], w:0, _).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
 % EXPAND (weights are standard - EXPAND is used with adj and noun arg-bearers)
@@ -11216,19 +11415,6 @@ hiatus(Path) :-
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 % ab(Lex)
 %%%%%%%%%
 
@@ -11237,10 +11423,12 @@ hiatus(Path) :-
 ab(aestas).
 ab(annus).
 ab(arbitrium).
+ab(arma).
 ab(ars).
 ab(aurum).
 ab(bellum).
 ab(caelum).
+ab(carmen).
 ab(castra).
 ab(cauus).
 ab(concordia).
@@ -11264,6 +11452,8 @@ ab(flumen).
 ab(fuga).
 ab(gladius).
 ab(hiems).
+ab(ignis).
+ab(imber).
 ab(iter).
 ab(ius).
 ab(laetitia).
@@ -11302,13 +11492,16 @@ ab(urbs).
 ab(uulnus).
 
 
+% DATIVE OF PURPOSE
+% legiones subsidio missae sunt
 
-
-
-
-
-
-
+dat(subsidium).
+dat(auxilium).
+dat(remedium).
+dat(salus).
+dat(praesidium).
+dat(exitium).
+dat(usus).
 
 
 
@@ -11355,15 +11548,6 @@ prefix_derive(subg,sugg).
 prefix_derive(subm,summ).
 prefix_derive(subp,supp).
 prefix_derive(supt,subt).
-
-
-
-
-
-
-
-
-
 
 
 
@@ -11421,7 +11605,7 @@ dup(List) :- pick(El, List, Rest),
         constraint([cat:pred,argbound:no,class:m,pathlist:Pathlist,type:finite,distance:[Distance],gap:[],w:Weight,constituent_structure:Parse],Pred),
 
 
-       %     constraint([cat:pred,argbound:no,class:m,pathlist:Pathlist,distance:[Distance],gap:[],w:Weight,constituent_structure:Parse],Pred),
+  %   constraint([cat:pred,argbound:no,class:m,pathlist:Pathlist,            distance:[Distance],gap:[],w:Weight,constituent_structure:Parse],Pred),
                                                                         % the constraints enable us to show only complete parses,
                                                                         % i.e. parses for the sentence submitted
                                                                         % that make of it an independent gapless (finite) clause
@@ -11607,9 +11791,6 @@ printthemall([],_).
 
 
 
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % INSORT : arg insertion sort
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -11669,15 +11850,6 @@ assoc(address,17).
 
 
 
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%
 % Clearing the database
 %%%%%%%%%%%%%%%%%%%%%%%
@@ -11688,7 +11860,7 @@ assoc(address,17).
 % any time 'map' is enriched with a new structure as arg,
 % that new structure should also be the target of the 'forgetting' process
 
-clear :-
+clear :- 
        eraseall(time),
        eraseall(pos),
        eraseall(fin),
@@ -11738,14 +11910,6 @@ clear :-
      fail.
 
  eraseall(_).
-
-
-
-
-
-
-
-
 
 
 
@@ -11876,18 +12040,6 @@ clear :-
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  GENERAL PROCEDURES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -11953,9 +12105,11 @@ clear :-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
+
  % weight printed in front of parse
-  prpr2(Weight-X,I,Handle):- NewWeight is -Weight,
+  prpr2(Weight-X,I,Handle):- RawWeight is -Weight,
           % reverse before printing so that the highest (=least!!!) values appear on top
+		                  NewWeight is round(RawWeight * 100) / 100,
                             write(Handle,NewWeight),
                             write(Handle,'--->'),
                             nl(Handle),
@@ -12055,18 +12209,6 @@ clear :-
                             write(Handle,'* '),
                             write(Handle,Word1), write(Handle,' * '),
                             write(Handle,Word2), write(Handle,' * ').
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -12318,19 +12460,6 @@ transform(C,[C],_) :- C>31, C<513.
 % chucks non-printing and widely foreign ;-) chars out
 % C gets transformed into itself, i.e. kept,
 % only if its ascii number is above 31 and below 513
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -12611,9 +12740,10 @@ pick(A,[B|C],[B|D]) :- pick(A,C,D).
 
 
 
+
+
 %%%  Semantic Features  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
 
 % we extend set membership to include inheritance
 
@@ -12625,33 +12755,87 @@ pick(A,[B|C],[B|D]) :- pick(A,C,D).
 % adverbs project restrictions on the phrase or clause they are housed in
 
 
+% reminder:
+
+/*
+constraint([sem:Set1|Tail1],[sem:Set2|Second]) :-
+is_list(Set1),
+is_list(Set2),
+sset(Set1,Set2),
+constraint(Tail1,Second),!.
+
+
+% semantic features : the values are instantiated lists;
+% the first must be a subset of the second
+% the first arg should house the restrictions
+% the second the sem values of the object meant to satisfy these restrictions
+% see below definition of SSET
+*/
+
+
 sset([First|Others],Set) :- sfok(First,Set),
                             sset(Others,Set).
 sset([],_).
-
-
 
 sfok(Sem,Semlist) :- inlist(Sem,Semlist),
                      !.
 
 sfok(Sem,Semlist) :- subclass(Hypo,Sem),
-                     inlist(Hypo,Semlist),
-                     !.
-
-% we have sth more specific than what we are looking for
-% we are looking for an animal and we've got a poodle
-% recall that the left arg houses sem restrictions
-% the right arg the sem potential of the object meant to satisfy these restrictions
-
+                     inlist(Hypo,Semlist),!.
+  
+  
+		% we have sth more specific than what we are looking for
+		% we are looking for an animal and we've got a poodle
+		% recall that the left arg houses sem restrictions
+		% the right arg the sem potential of the object meant to satisfy these restrictions
+        
 
 inlist(Sem,[Sem|_]) :-       !.
 inlist(Sem,[_|Remainder]) :- inlist(Sem,Remainder).
 
-
 subclass(X,Y) :- ako(X,Y).
 subclass(X,Y) :- ako(X,Z) ,
                  subclass(Z,Y).
+		
+		
+		
+		
+% SEMANTIC PENALTY
+%%%%%%%%%%%%%%%%%%		
 
+% We assign a penalty while checking the semantic features; if the feature we have in the arg 
+% is the feature the arg bearer is looking for, without having to walk the hierarchy, no malus
+% we are looking for a divinity and we have a divinity : no malus
+% we are looking for a human and the have a divinity : malus because we have to walk up
+
+% dii colunt homines : protect-reading wins over honor-reading
+% subject of colo_protect is sem:divinity
+% dii colunt homines : to get colo_honour we have to walk up the hierarchy, from divinity to hum
+
+% in other words: 
+
+% If the semantic feature slot of the predicate for the arg
+%  - which is meant to impose a semantic restriction on the phrase filling the arg slot -
+% is a member of the semantic features associated with that phrase
+% no penalty is imposed
+
+% otherwise a penalty of 0.1 is imposed 
+
+% we assume here that the semantic restriction imposed by the predicate
+% concerns a single semantic feature, not a list of such features
+% sem:[hum] is OK but NOT sem:[hum,abstract]
+% the code could easily be modified if that constraint proved unreasonable
+
+
+sem_penalty(Constraints, Features, 0) :-
+
+    nonvar(Constraints),
+    memberchk(sem:[Required], Constraints),
+    memberchk(sem:CandidateFeatures, Features),
+	memberchk(Required,CandidateFeatures),!.
+
+    
+sem_penalty(_, _, 0.1).
 
 
 
@@ -12659,64 +12843,285 @@ subclass(X,Y) :- ako(X,Z) ,
 %%%%%%%%%%%%%
 
 
+% alp208
+
+
 % TOP
+%%%%%
 
-ako(concrete,top).
-ako(loc,top).
-ako(time,top).
-ako(abstract,top).
-
+% top is NOT to be used anywhere !!!!  except when checking hierarchy coherence
+% specifying top as sem feature would have no discriminatory power at all !!!!
 
 
-% CONCRETE
-
-ako(alive,concrete).
-ako(inert,concrete).
+% ako(abstract, top).
+% ako(hum,top).
+% ako(thing,top).
 
 
 
-% LOC
-
-ako(city,loc).
-ako(country,loc).
-
+% abstract hum loc thing
 
 
 % ABSTRACT
-
 ako(quality,abstract).
 ako(institution,abstract).
-
-
-
-% ALIVE
-
-ako(hum,alive).
-ako(animal,alive).
-ako(vegetal,alive).
-
-
-
-% INERT
-
-ako(thing,inert).
-ako(artefact,inert).
-
+ako(message,abstract).
+ako(mental_object,abstract).
+ako(emotion,abstract).
+ako(ritual,abstract).
 
 % HUM
-
-ako(male,hum).
+ako(male, hum).
 ako(female,hum).
+ako(divinity, hum).
+ako(relative,hum).
+ako(political_body,hum).
+
+% LOC
+ako(city,loc).
+ako(country,loc).
+ako(settlement,loc).
+ako(natural_place,loc).
+ako(building,loc).
+
+% THING
+ako(artefact, thing).
+ako(loc,thing).
+ako(vegetal,thing).
+ako(animal,thing).
+ako(property,thing).
+ako(message,thing).
 
 
 
-% ARTEFACT
-
-ako(weapon,artefact).
-
+% CATEGORIES
+%%%%%%%%%%%%
 
 
+% HUM 
 
+ako(slave,hum).
+ako(servant,hum).
+ako(messenger,hum).
+ako(relative,hum).
+ako(friend,hum).
+ako(enemy,hum).
+ako(citizen,hum).
+ako(orator,hum).
+ako(priest,hum).
+ako(poet,hum).
+ako(farmer,hum).
+ako(sailor,hum).
+ako(artisan,hum).
+
+% reminder:
+% ako(male, hum).
+
+ako(ruler,male).
+ako(magistrate,male).
+ako(soldier,male).
+
+
+% DIVINE
+
+ako(god,divinity).
+ako(goddess,divinity).
+ako(minor_divinity,divinity).
+ako(hero_divinized,divinity).
+ako(spirit,divinity).
+ako(fate,divinity).
+
+
+
+% POLITICAL
+
+ako(political_body,institution).
+
+ako(army,institution).
+
+% reminder
+% ako(institution, abstract).
+% ako(political_body,hum).
+% double link for political_body !!!!
+
+ako(state,political_body).
+ako(city_state,political_body).
+ako(empire,political_body).
+ako(senate,political_body).
+ako(assembly,political_body).
+
+
+% SETTLEMENTS
+
+% reminder:
+% ako(settlement,loc).
+
+ako(city,settlement).
+ako(town,settlement).
+ako(village,settlement).
+ako(colony,settlement).
+ako(camp,settlement).
+ako(port,settlement).
+
+% BUILDINGS
+
+% reminder:
+% ako(artefact,thing).
+
+ako(building,artefact).
+
+ako(house,building).
+ako(temple,building).
+ako(palace,building).
+ako(fortification,building).
+ako(theatre,building).
+ako(tomb,building).
+ako(shipyard,building).
+
+% GEOGRAPHY
+
+ako(natural_place,loc).
+ako(country,loc).
+ako(city,loc).
+
+ako(sea,natural_place).
+ako(river,natural_place).
+ako(lake,natural_place).
+ako(mountain,natural_place).
+ako(forest,natural_place).
+ako(island,natural_place).
+ako(coast,natural_place).
+ako(region,natural_place).
+
+% TRANSPORT
+
+% reminder:
+% ako(artefact,thing).
+
+ako(vehicle,artefact).
+
+ako(warship,ship).
+
+ako(ship,vehicle).
+ako(cart,vehicle).
+ako(chariot,vehicle).
+
+% WAR
+
+ako(military_object,artefact).
+
+ako(weapon,military_object).
+ako(projectile,military_object).
+ako(armour,military_object).
+ako(shield,military_object).
+ako(standard,military_object).
+
+% AGRICULTURE
+
+ako(agricultural_land,loc).
+
+ako(field,agricultural_land).
+ako(pasture,agricultural_land).
+ako(vineyard,agricultural_land).
+ako(garden,agricultural_land).
+
+% reminder:
+% ako(vegetal, thing).
+
+ako(crop,vegetal).
+ako(tree,vegetal).
+
+ako(grain,crop).
+ako(vine,crop).
+ako(olive_tree,tree).
+
+% ANIMALS
+
+% reminder:
+% ako(animal, thing).
+
+ako(domestic_animal,animal).
+
+ako(work_animal,domestic_animal).
+ako(pack_animal,work_animal).
+
+ako(horse,work_animal).
+ako(ox,work_animal).
+ako(sheep,domestic_animal).
+ako(goat,domestic_animal).
+
+ako(wild_animal,animal).
+ako(predator,wild_animal).
+
+ako(bird,animal).
+ako(fish,animal).
+
+% KINSHIP
+
+% reminder:
+% ako(relative,hum).
+
+ako(parent,relative).
+ako(child,relative).
+ako(spouse,relative).
+ako(brother,relative).
+ako(sister,relative).
+
+% ECONOMIC
+
+% reminder:
+% ako(property, thing).
+
+ako(money,property).
+ako(landed_property,property).
+ako(goods,property).
+ako(treasure,property).
+ako(inheritance,property).
+
+% COMMUNICATION
+
+% reminders:
+% ako(message,abstract).
+% ako(message,thing).
+
+ako(speech,message).
+ako(letter,message).
+ako(order,message).
+ako(report,message).
+ako(rumour,message).
+
+% MENTAL
+
+% reminder:
+% ako(mental_object,abstract).
+
+ako(plan,mental_object).
+ako(opinion,mental_object).
+ako(memory,mental_object).
+ako(knowledge,mental_object).
+ako(intention,mental_object).
+
+% EMOTIONS
+
+% reminder:
+% ako(emotion,abstract).
+
+ako(love,emotion).
+ako(fear,emotion).
+ako(anger,emotion).
+ako(grief,emotion).
+ako(desire,emotion).
+
+% RELIGION
+
+% reminder:
+% ako(ritual,abstract).
+
+
+ako(sacrifice,ritual).
+ako(prayer,ritual).
+ako(omen,ritual).
+ako(prophecy,ritual).
 
 
 
@@ -12746,13 +13151,6 @@ intersec(L1,L2,Inter) :-
 % pushing an item on a list
 
 push(Item,List,[Item|List]).
-
-
-
-
-
-
-
 
 
 
@@ -12839,11 +13237,6 @@ shuffle(A, [B|RestB], [B|Shuffled]) :-
 shuffle(A, RestB, Shuffled).
 
 */
-
-
-
-
-
 
 
 
@@ -12995,12 +13388,67 @@ pairing([X,satis,Facere],[X,Satisfacere,Z],[Facere=[Fac|Z],
 
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% PERSISTENT SUBJECT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
+persistent_subject_attempt(Head1,Head2,P) :-
+
+    implicit_context_subject(Head1,S1),
+    implicit_context_subject(Head2,S2),
+
+    subject_constraint_bundle(S1,B1),
+    subject_constraint_bundle(S2,B2),
+
+    funify(B1,B2,P),
+    !.
+
+persistent_subject_attempt(_,_,_).
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% IMPLICIT CONTEXT SUBJECT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+implicit_context_subject(Head,S) :-
 
+    constraint([subject:S],Head),
+    constraint([source:context_retrievable],S).
+	
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SUBJECT CONSTRAINT BUNDLE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+subject_constraint_bundle(Subject,[number:Number,person:Person,gender:Gender,constraints_to_be_met:Cs]) :-
+
+    constraint([number:Number],Subject),
+    constraint([person:Person],Subject),
+    constraint([gender:Gender],Subject),
+
+    ( constraint([constraints_to_be_met:Cs],Subject) -> true ; Cs=[]).
+	
+
+%%%%%%%%%%%%%	
+% CHECK_SEM	
+%%%%%%%%%%%%%
+
+	
+check_sem(Sem_subject,[],0):- !.
+
+check_sem([],_,0) :- !.
+	
+check_sem(Sem_subject,Sem_list,Bonus) :-
+                                  member(Feature,Sem_subject),
+                                  sfok2(Feature,Sem_list,Bonus),!.
+check_sem(_,_,0).								  
+
+sfok2(Sem,Semlist,1) :- inlist(Sem,Semlist),
+                     !.
+
+sfok2(Sem,Semlist,0) :- subclass(Sem,Hypo),
+                     inlist(Hypo,Semlist),!.
 
 
 
@@ -13027,6 +13475,6 @@ contains_interrogative(Pathlist) :- member(p(A,B), Pathlist),
                        % a pathlist contains an interrogative word if it has a couple of positions associated with an interrogative word
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % END OF PROG
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
